@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { assertSafeIdentifier, resolveQuote } from './assert-safe-identifier'
+import { assertSafeIdentifier } from './assert-safe-identifier'
 
 describe('assertSafeIdentifier', () => {
   describe('引用符なし（quote が空文字）の場合', () => {
@@ -22,6 +22,9 @@ describe('assertSafeIdentifier', () => {
       'a.',
       '',
       'a;b',
+      'a\n)SELECT(1)--',
+      'a\n',
+      '\na',
     ])('%j は unsafe identifier として拒否する', (value) => {
       expect(() => assertSafeIdentifier(value, '')).toThrow('unsafe identifier')
     })
@@ -42,16 +45,5 @@ describe('assertSafeIdentifier', () => {
     it('ab は通す', () => {
       expect(() => assertSafeIdentifier('ab', "'")).not.toThrow()
     })
-  })
-})
-
-describe('resolveQuote', () => {
-  it.each([
-    [{ quote: null }, ''],
-    [{}, '`'],
-    [{ quote: '"' }, '"'],
-    [{ quote: '' }, ''],
-  ])('%j は %j になる', (options, expected) => {
-    expect(resolveQuote(options)).toBe(expected)
   })
 })

@@ -4,7 +4,7 @@ import {
   SQLBuilderToSQLInputOptions,
 } from 'coral-sql'
 
-import { assertSafeIdentifier, resolveQuote } from './assert-safe-identifier'
+import { assertSafeIdentifier } from './assert-safe-identifier'
 import {
   DataBaseCommandOptionsPartial,
   DataBaseConnectorPort,
@@ -18,6 +18,7 @@ import {
   TransactionOptions,
   WhereType,
 } from './interfaces'
+import { resolveQuote } from './resolve-quote'
 import { TransactionManager } from './transaction-manager'
 import { isRawExpression } from './upsert/is-raw-expression'
 import { UpsertConflict } from './upsert/upsert-conflict'

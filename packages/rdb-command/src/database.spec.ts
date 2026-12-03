@@ -784,12 +784,37 @@ describe('db', () => {
         expect(query_spy).not.toHaveBeenCalled()
       })
 
-      it('quote が空文字でも reject する', async () => {
-        const emptyQuoteDb = new DataBase(conn, new DummyDataBaseLogger(), {
-          quote: '',
+      it.each([
+        [
+          'create の data キー',
+          (target: DataBasePort) => target.create('example', { [evil]: 1 }),
+        ],
+        [
+          'find の表名',
+          (target: DataBasePort) => target.find('t)x(', { id: 1 }),
+        ],
+        [
+          'find の where キー',
+          (target: DataBasePort) => target.find('example', { [evilWhere]: 1 }),
+        ],
+      ])(
+        'quote が空文字でも %s は SQL を実行せず reject する',
+        async (_name, run) => {
+          const emptyQuoteDb = new DataBase(conn, new DummyDataBaseLogger(), {
+            quote: '',
+          })
+          await expect(run(emptyQuoteDb)).rejects.toThrow('unsafe identifier')
+          expect(execute_spy).not.toHaveBeenCalled()
+          expect(query_spy).not.toHaveBeenCalled()
+        },
+      )
+
+      it("quote が ' のとき ' を含む列名は SQL を実行せず reject する", async () => {
+        const singleQuoteDb = new DataBase(conn, new DummyDataBaseLogger(), {
+          quote: "'",
         })
         await expect(
-          emptyQuoteDb.create('example', { [evil]: 1 }),
+          singleQuoteDb.create('example', { "a'b": 1 }),
         ).rejects.toThrow('unsafe identifier')
         expect(execute_spy).not.toHaveBeenCalled()
       })
