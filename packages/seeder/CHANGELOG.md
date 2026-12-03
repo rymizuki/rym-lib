@@ -1,5 +1,11 @@
 # @rym-lib/seeder
 
+## 2.2.0
+
+### Minor Changes
+
+- 全パッケージのバージョンを 2.2.0 にそろえた。`@rym-lib/rdb-command` の `createMany` の追加に合わせたもので、このパッケージ自体に機能の変更はない。
+
 ## 2.1.0
 
 ### Patch Changes

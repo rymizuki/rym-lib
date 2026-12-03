@@ -1,5 +1,15 @@
 # @rym-lib/nakadachi-adapter-react-router
 
+## 2.2.0
+
+### Minor Changes
+
+- 全パッケージのバージョンを 2.2.0 にそろえた。`@rym-lib/rdb-command` の `createMany` の追加に合わせたもので、このパッケージ自体に機能の変更はない。
+
+### Patch Changes
+
+- 740f023: 依存の `react-router` を `^7.18.5` に上げた。7.0.0〜7.18.4 には high の脆弱性（GHSA-2rq8-3rm6-2w8f・GHSA-qhgm-jj2j-75wj）がある。peerDependencies は `^7.18.2` のまま。
+
 ## 2.1.0
 
 ### Minor Changes
