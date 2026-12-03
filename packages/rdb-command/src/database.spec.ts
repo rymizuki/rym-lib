@@ -718,114 +718,210 @@ describe('db', () => {
     })
     describe.skip('findOrCreate', () => {})
     describe.skip('updateOrCreate', () => {})
-    describe('識別子が安全でない場合', () => {
+    describe('識別子の引用と検査', () => {
       const evil = 'a)SELECT(1)--'
       const evilWhere = 'a)OR(1=1)--'
 
-      it.each([
+      const paths = [
         [
-          'create の data キー',
-          () => db.create('example', { [evil]: 1, id: 2 }),
-        ],
-        ['create の表名', () => db.create('t)x(', { id: 1 })],
-        ['createMany の列名', () => db.createMany('t', [{ [evil]: 1 }])],
-        [
-          'update の data キー',
-          () => db.update('example', { id: 1 }, { [evil]: 1 }),
+          'create の列名',
+          (target: DataBasePort, name: string) =>
+            target.create('example', { [name]: 1 }),
+          () => execute_spy,
         ],
         [
-          'update の where キー',
-          () => db.update('example', { [evilWhere]: 1 }, { v: 1 }),
-        ],
-        ['update の表名', () => db.update('t)x(', { id: 1 }, { v: 1 })],
-        [
-          'delete の where キー',
-          () => db.delete('example', { [evilWhere]: 1 }),
-        ],
-        ['delete の表名', () => db.delete('t)x(', { id: 1 })],
-        ['find の表名', () => db.find('t)x(', { id: 1 })],
-        ['find の where キー', () => db.find('example', { [evilWhere]: 1 })],
-        ['sync の表名', () => db.sync('t)x(', { id: 1 }, [])],
-        [
-          'sync の where キー',
-          () => db.sync('example', { [evilWhere]: 1 }, []),
-        ],
-        [
-          'upsert の conflict 対象列',
-          () =>
-            db.upsert(
-              'users',
-              { id: 1 },
-              { target: [evil], action: { type: 'nothing' } },
-            ),
-        ],
-        [
-          'upsert の set 列',
-          () =>
-            db.upsert(
-              'users',
-              { id: 1 },
-              { target: ['id'], action: { type: 'update', set: [evil] } },
-            ),
-        ],
-        [
-          'upsert の returning 列',
-          () =>
-            db.upsert(
-              'users',
-              { id: 1 },
-              { target: ['id'], action: { type: 'nothing' } },
-              { returning: [evil] },
-            ),
-        ],
-      ])('%s は SQL を実行せず reject する', async (_name, run) => {
-        await expect(run()).rejects.toThrow('unsafe identifier')
-        expect(execute_spy).not.toHaveBeenCalled()
-        expect(query_spy).not.toHaveBeenCalled()
-      })
-
-      it.each([
-        [
-          'create の data キー',
-          (target: DataBasePort) => target.create('example', { [evil]: 1 }),
+          'create の表名',
+          (target: DataBasePort, name: string) =>
+            target.create(name, { id: 1 }),
+          () => execute_spy,
         ],
         [
           'find の表名',
-          (target: DataBasePort) => target.find('t)x(', { id: 1 }),
+          (target: DataBasePort, name: string) => target.find(name, { id: 1 }),
+          () => query_spy,
         ],
         [
           'find の where キー',
-          (target: DataBasePort) => target.find('example', { [evilWhere]: 1 }),
+          (target: DataBasePort, name: string) =>
+            target.find('example', { [name]: 1 }),
+          () => query_spy,
         ],
-      ])(
-        'quote が空文字でも %s は SQL を実行せず reject する',
-        async (_name, run) => {
-          const emptyQuoteDb = new DataBase(conn, new DummyDataBaseLogger(), {
-            quote: '',
-          })
-          await expect(run(emptyQuoteDb)).rejects.toThrow('unsafe identifier')
-          expect(execute_spy).not.toHaveBeenCalled()
-          expect(query_spy).not.toHaveBeenCalled()
-        },
-      )
+      ] as const
 
-      it("quote が ' のとき ' を含む列名は SQL を実行せず reject する", async () => {
-        const singleQuoteDb = new DataBase(conn, new DummyDataBaseLogger(), {
-          quote: "'",
-        })
-        await expect(
-          singleQuoteDb.create('example', { "a'b": 1 }),
-        ).rejects.toThrow('unsafe identifier')
-        expect(execute_spy).not.toHaveBeenCalled()
+      describe.each([
+        ['既定', {}, '`'],
+        ['quote が "', { quote: '"' }, '"'],
+      ])('%s の設定', (_label, options, q) => {
+        it.each([
+          ['a-b', `${q}a-b${q}`],
+          [evil, `${q}${evil}${q}`],
+          ['日本 語', `${q}日本 語${q}`],
+          ['a.b', `${q}a${q}.${q}b${q}`],
+          [`a${q}b`, `${q}a${q}${q}b${q}`],
+        ])(
+          '名前 %j は 4 つの位置すべてで同じ引用結果になる',
+          async (name, quoted) => {
+            const target = new DataBase(
+              conn,
+              new DummyDataBaseLogger(),
+              options,
+            )
+            for (const [, run, spy] of paths) {
+              spy().mockClear()
+              await run(target, name)
+              expect(spy().mock.calls[0]?.[0]).toContain(quoted)
+            }
+          },
+        )
       })
 
-      it('スキーマ修飾の表名は通る', async () => {
+      describe.each([
+        ['quote が null', { quote: null }],
+        ["quote が ''", { quote: '' }],
+        ['quote が "\'"', { quote: "'" }],
+      ])('%s の設定', (_label, options) => {
+        it.each(['a-b', evil, "a'b", 'a\n)--', '日本語', '1a', ''])(
+          '名前 %j は 4 つの位置すべてで SQL を実行せず reject する',
+          async (name) => {
+            const target = new DataBase(
+              conn,
+              new DummyDataBaseLogger(),
+              options,
+            )
+            for (const [, run] of paths) {
+              await expect(run(target, name)).rejects.toThrow(
+                'unsafe identifier',
+              )
+            }
+            expect(execute_spy).not.toHaveBeenCalled()
+            expect(query_spy).not.toHaveBeenCalled()
+          },
+        )
+
+        it.each(['users', 'created_at', 'public.users'])(
+          '名前 %j は 4 つの位置すべてで通る',
+          async (name) => {
+            const target = new DataBase(
+              conn,
+              new DummyDataBaseLogger(),
+              options,
+            )
+            for (const [, run] of paths) {
+              await expect(run(target, name)).resolves.not.toThrow()
+            }
+          },
+        )
+      })
+
+      it('quote が null のとき スキーマ修飾の表名はそのまま書かれる', async () => {
         await db.create('public.example', { id: 1 })
         expect(execute_spy).toHaveBeenCalledWith(
           'INSERT INTO public.example (id) VALUES ($1)',
           [1],
         )
       })
+
+      describe('quote が null のとき メソッドごとに reject する', () => {
+        it.each([
+          ['createMany の列名', () => db.createMany('t', [{ [evil]: 1 }])],
+          [
+            'update の data キー',
+            () => db.update('example', { id: 1 }, { [evil]: 1 }),
+          ],
+          [
+            'update の where キー',
+            () => db.update('example', { [evilWhere]: 1 }, { v: 1 }),
+          ],
+          ['update の表名', () => db.update('t)x(', { id: 1 }, { v: 1 })],
+          [
+            'delete の where キー',
+            () => db.delete('example', { [evilWhere]: 1 }),
+          ],
+          ['delete の表名', () => db.delete('t)x(', { id: 1 })],
+          ['sync の表名', () => db.sync('t)x(', { id: 1 }, [])],
+          [
+            'sync の where キー',
+            () => db.sync('example', { [evilWhere]: 1 }, []),
+          ],
+          [
+            'upsert の conflict 対象列',
+            () =>
+              db.upsert(
+                'users',
+                { id: 1 },
+                { target: [evil], action: { type: 'nothing' } },
+              ),
+          ],
+          [
+            'upsert の set 列',
+            () =>
+              db.upsert(
+                'users',
+                { id: 1 },
+                { target: ['id'], action: { type: 'update', set: [evil] } },
+              ),
+          ],
+          [
+            'upsert の returning 列',
+            () =>
+              db.upsert(
+                'users',
+                { id: 1 },
+                { target: ['id'], action: { type: 'nothing' } },
+                { returning: [evil] },
+              ),
+          ],
+        ])('%s は SQL を実行せず reject する', async (_name, run) => {
+          await expect(run()).rejects.toThrow('unsafe identifier')
+          expect(execute_spy).not.toHaveBeenCalled()
+          expect(query_spy).not.toHaveBeenCalled()
+        })
+      })
+    })
+  })
+
+  describe('where の値が空配列の場合', () => {
+    let conn: DataBaseConnectorPort
+    let db: DataBasePort
+    let execute_spy: MockInstance
+    let query_spy: MockInstance
+    beforeEach(() => {
+      conn = new TestConnector()
+      db = new DataBase(conn, new DummyDataBaseLogger())
+      execute_spy = vi.spyOn(conn, 'execute')
+      query_spy = vi.spyOn(conn, 'query')
+    })
+
+    it.each([
+      ['find', () => db.find('example', { id: [] })],
+      ['update', () => db.update('example', { id: [] }, { v: 1 })],
+      ['delete', () => db.delete('example', { id: [] })],
+    ])('%s は SQL を実行せず reject する', async (_name, run) => {
+      await expect(run()).rejects.toThrow('empty array')
+      expect(execute_spy).not.toHaveBeenCalled()
+      expect(query_spy).not.toHaveBeenCalled()
+    })
+
+    it('値が空でない配列なら IN で実行する', async () => {
+      await db.find('example', { id: [1, 2] })
+      expect(query_spy.mock.calls[0]?.[0]).toContain('IN')
+    })
+  })
+
+  describe('sync の pk 判定', () => {
+    it('pk.column が constructor でも、レコード自身に無ければ generator で生成する', async () => {
+      const conn = new TestConnector()
+      const db = new DataBase(conn, new DummyDataBaseLogger())
+      const execute_spy = vi.spyOn(conn, 'execute')
+
+      await db.sync('users', {}, [{ name: 'x' }], {
+        pk: { column: 'constructor', generator: () => 'gen' },
+      })
+
+      expect(execute_spy).toHaveBeenCalledWith(
+        expect.stringContaining('`constructor`'),
+        expect.arrayContaining(['gen']),
+      )
     })
   })
 

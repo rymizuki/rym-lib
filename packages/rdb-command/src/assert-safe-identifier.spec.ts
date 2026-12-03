@@ -3,11 +3,20 @@ import { describe, expect, it } from 'vitest'
 import { assertSafeIdentifier } from './assert-safe-identifier'
 
 describe('assertSafeIdentifier', () => {
-  describe('引用符なし（quote が空文字）の場合', () => {
+  describe.each(['`', '"'])('引用符が %s の場合', (quote) => {
+    it.each(['a)SELECT(1)--', 'a-b', '日本 語', 'a`b', 'a"b', 'a.b', ''])(
+      '%j は通す',
+      (value) => {
+        expect(() => assertSafeIdentifier(value, quote)).not.toThrow()
+      },
+    )
+  })
+
+  describe.each(['', "'", ' ', 'x'])('引用符が %j の場合', (quote) => {
     it.each(['users', 'created_at', '_x1', 'public.users'])(
       '%s は通す',
       (value) => {
-        expect(() => assertSafeIdentifier(value, '')).not.toThrow()
+        expect(() => assertSafeIdentifier(value, quote)).not.toThrow()
       },
     )
 
@@ -26,24 +35,9 @@ describe('assertSafeIdentifier', () => {
       'a\n',
       '\na',
     ])('%j は unsafe identifier として拒否する', (value) => {
-      expect(() => assertSafeIdentifier(value, '')).toThrow('unsafe identifier')
-    })
-  })
-
-  describe('引用符が " の場合', () => {
-    it.each(['a)SELECT(1)--', 'a"b'])('%j は通す', (value) => {
-      expect(() => assertSafeIdentifier(value, '"')).not.toThrow()
-    })
-  })
-
-  describe("引用符が ' の場合", () => {
-    it("a'b は拒否する", () => {
-      expect(() => assertSafeIdentifier("a'b", "'")).toThrow(
+      expect(() => assertSafeIdentifier(value, quote)).toThrow(
         'unsafe identifier',
       )
-    })
-    it('ab は通す', () => {
-      expect(() => assertSafeIdentifier('ab', "'")).not.toThrow()
     })
   })
 })
