@@ -1,6 +1,6 @@
 {
   "name": "@rym-lib/inversify-bundler-express",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "private": false,
   "main": "build/index.js",
   "types": "build/index.d.ts",
@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "@rym-lib/dev-config": "*",
-    "@rym-lib/inversify-bundler": "2.2.0",
+    "@rym-lib/inversify-bundler": "2.2.1",
     "@types/express": "^5.0.0",
     "@types/node": "^22.20.5",
     "express": "^4.21.1",

@@ -1,5 +1,13 @@
 # @rym-lib/query-module-driver-sequelize
 
+## 2.2.1
+
+### Patch Changes
+
+- 全パッケージのバージョンを 2.2.1 にそろえた。`@rym-lib/rdb-command` の識別子の検査の追加に合わせたもので、このパッケージ自体に機能の変更はない。
+- Updated dependencies
+  - @rym-lib/query-module-sql-builder@2.2.1
+
 ## 2.2.0
 
 ### Minor Changes
