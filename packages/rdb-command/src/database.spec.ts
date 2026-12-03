@@ -97,8 +97,10 @@ describe('db', () => {
           Array.from({ length: max_rows + 1 }, () => ({ ...row })),
         )
         expect(execute_spy).toHaveBeenCalledTimes(2)
-        const [first_sql, first_values] = execute_spy.mock.calls[0]
-        const [second_sql, second_values] = execute_spy.mock.calls[1]
+        const [
+          [first_sql, first_values] = [],
+          [second_sql, second_values] = [],
+        ] = execute_spy.mock.calls
         expect(first_values).toHaveLength(max_rows * columns)
         expect(first_sql).toContain(`$${max_rows * columns}`)
         expect(first_sql).not.toContain(`$${max_rows * columns + 1}`)
@@ -114,8 +116,34 @@ describe('db', () => {
           Array.from({ length: 65535 + 1 }, (_, index) => ({ c0: index })),
         )
         expect(execute_spy).toHaveBeenCalledTimes(2)
-        expect(execute_spy.mock.calls[0][1]).toHaveLength(65535)
-        expect(execute_spy.mock.calls[1][1]).toHaveLength(1)
+        expect(execute_spy.mock.calls[0]?.[1]).toHaveLength(65535)
+        expect(execute_spy.mock.calls[1]?.[1]).toHaveLength(1)
+      })
+
+      it('should run split statements in one transaction', async () => {
+        await db.createMany(
+          't',
+          Array.from({ length: 65535 + 1 }, (_, index) => ({ c0: index })),
+        )
+        expect((conn as TestConnector).transactionCalls).toHaveLength(1)
+      })
+
+      it('should propagate a failure of a later statement through the transaction', async () => {
+        execute_spy
+          .mockResolvedValueOnce(undefined)
+          .mockRejectedValueOnce(new Error('unique violation'))
+        await expect(
+          db.createMany(
+            't',
+            Array.from({ length: 65535 + 1 }, (_, index) => ({ c0: index })),
+          ),
+        ).rejects.toThrow('unique violation')
+        expect((conn as TestConnector).transactionCalls).toHaveLength(1)
+      })
+
+      it('should not open a transaction when rows fit in one statement', async () => {
+        await db.createMany('t', [{ a: 1 }, { a: 2 }])
+        expect((conn as TestConnector).transactionCalls).toHaveLength(0)
       })
 
       it('should throw when rows have no columns', async () => {
