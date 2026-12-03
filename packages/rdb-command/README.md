@@ -177,7 +177,7 @@ new DataBase(connector: DataBaseConnectorPort, logger: DataBaseLogger, options?:
 
 - `connector`: Database connector implementation
 - `logger`: Logger instance for debugging
-- `options`: SQL builder options (e.g., `{ quote: null }` to disable column quoting)
+- `options`: SQL builder options (e.g., `{ quote: null }` to disable column quoting). When `quote` is anything other than `` ` `` or `"` (including `null`), table names, column names, and where keys are limited to letters, digits, and `_` (dot-separated allowed); anything else throws an error.
 
 #### Methods
 
@@ -268,6 +268,8 @@ const db = new DataBase(connector, logger, {
   placeholder: '?' // Use ? instead of $1, $2, etc.
 })
 ```
+
+When `quote` is anything other than `` ` `` or `"` (including `null`), table names, column names, and where keys are limited to letters, digits, and `_` (dot-separated allowed); anything else throws an error. With `placeholder: '?'`, identifiers containing `?` also throw an error.
 
 ## Dependencies
 

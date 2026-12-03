@@ -1,9 +1,11 @@
 import {
+  column_ref,
   createBuilder,
   createConditions,
   SQLBuilderToSQLInputOptions,
 } from 'coral-sql'
 
+import { assertSafeIdentifier } from './assert-safe-identifier'
 import {
   DataBaseCommandOptionsPartial,
   DataBaseConnectorPort,
@@ -17,6 +19,7 @@ import {
   TransactionOptions,
   WhereType,
 } from './interfaces'
+import { resolveQuote } from './resolve-quote'
 import { TransactionManager } from './transaction-manager'
 import { isRawExpression } from './upsert/is-raw-expression'
 import { UpsertConflict } from './upsert/upsert-conflict'
@@ -27,14 +30,12 @@ import { UpsertValue } from './upsert/upsert-value'
 
 const MAX_BINDINGS_PER_STATEMENT = 65535
 
-function escape(value: string, options: { quote?: string | null } = {}) {
-  const quote =
-    options.quote === null
-      ? ''
-      : options.quote !== undefined
-        ? options.quote
-        : '`'
-  return `${quote}${encodeURIComponent(value)}${quote}`
+function escape(
+  value: string,
+  options: { quote?: string | null; placeholder?: string } = {},
+) {
+  assertSafeIdentifier(value, resolveQuote(options), options.placeholder)
+  return column_ref(value).getContent({ quote: options.quote })
 }
 
 export class DataBase implements DataBasePort {
@@ -337,6 +338,7 @@ export class DataBase implements DataBasePort {
     where: Record<string, unknown>,
     options: DataBaseCommandOptionsPartial = {},
   ): Promise<Row | null> {
+    this.assertIdentifier(table)
     const builder = createBuilder().from(table).limit(1)
     const cond = this.createCondition(where)
     const [sql, replacements] = builder.where(cond).toSQL(this.toSqlOptions)
@@ -405,7 +407,9 @@ export class DataBase implements DataBasePort {
       const created: Row[] = []
       for (const record of toCreate) {
         const recordToCreate =
-          pk?.generator && pk.column && !record[pk.column]
+          pk?.generator &&
+          pk.column &&
+          !(Object.hasOwn(record, pk.column) && record[pk.column])
             ? { ...record, [pk.column]: pk.generator() }
             : record
         await txDb.create(table, recordToCreate)
@@ -582,6 +586,7 @@ export class DataBase implements DataBasePort {
     table: string,
     where: WhereType,
   ): Promise<Row[]> {
+    this.assertIdentifier(table)
     const builder = createBuilder().from(table)
     const cond = this.createCondition(where)
     const [sql, replacements] = builder.where(cond).toSQL(this.toSqlOptions)
@@ -684,8 +689,23 @@ export class DataBase implements DataBasePort {
     return { ...baseWhere, ...record }
   }
 
+  private assertIdentifier(value: string): void {
+    assertSafeIdentifier(
+      value,
+      resolveQuote(this.toSqlOptions),
+      this.toSqlOptions.placeholder,
+    )
+  }
+
   private createCondition(where: WhereType) {
     const data = this.parse(where)
+    Object.keys(data).forEach((prop) => {
+      this.assertIdentifier(prop)
+      const value = data[prop]
+      if (Array.isArray(value) && value.length === 0) {
+        throw new Error(`where value must not be an empty array. key: ${prop}`)
+      }
+    })
     const cond = Object.keys(data).reduce(
       (cond, prop) => cond.and(prop, data[prop] as string),
       createConditions(),
