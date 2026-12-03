@@ -1,5 +1,16 @@
 # @rym-lib/remix-helper
 
+## 2.2.0
+
+### Minor Changes
+
+- 全パッケージのバージョンを 2.2.0 にそろえた。`@rym-lib/rdb-command` の `createMany` の追加に合わせたもので、このパッケージ自体に機能の変更はない。
+
+### Patch Changes
+
+- Updated dependencies
+  - @rym-lib/utilities@2.2.0
+
 ## 2.1.0
 
 ### Major Changes
