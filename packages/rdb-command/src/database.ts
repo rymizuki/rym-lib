@@ -4,6 +4,7 @@ import {
   SQLBuilderToSQLInputOptions,
 } from 'coral-sql'
 
+import { assertSafeIdentifier, resolveQuote } from './assert-safe-identifier'
 import {
   DataBaseCommandOptionsPartial,
   DataBaseConnectorPort,
@@ -28,12 +29,8 @@ import { UpsertValue } from './upsert/upsert-value'
 const MAX_BINDINGS_PER_STATEMENT = 65535
 
 function escape(value: string, options: { quote?: string | null } = {}) {
-  const quote =
-    options.quote === null
-      ? ''
-      : options.quote !== undefined
-        ? options.quote
-        : '`'
+  const quote = resolveQuote(options)
+  assertSafeIdentifier(value, quote)
   return `${quote}${encodeURIComponent(value)}${quote}`
 }
 
@@ -337,6 +334,7 @@ export class DataBase implements DataBasePort {
     where: Record<string, unknown>,
     options: DataBaseCommandOptionsPartial = {},
   ): Promise<Row | null> {
+    this.assertUnquotedIdentifier(table)
     const builder = createBuilder().from(table).limit(1)
     const cond = this.createCondition(where)
     const [sql, replacements] = builder.where(cond).toSQL(this.toSqlOptions)
@@ -582,6 +580,7 @@ export class DataBase implements DataBasePort {
     table: string,
     where: WhereType,
   ): Promise<Row[]> {
+    this.assertUnquotedIdentifier(table)
     const builder = createBuilder().from(table)
     const cond = this.createCondition(where)
     const [sql, replacements] = builder.where(cond).toSQL(this.toSqlOptions)
@@ -684,8 +683,14 @@ export class DataBase implements DataBasePort {
     return { ...baseWhere, ...record }
   }
 
+  private assertUnquotedIdentifier(value: string): void {
+    if (resolveQuote(this.toSqlOptions) !== '') return
+    assertSafeIdentifier(value, '')
+  }
+
   private createCondition(where: WhereType) {
     const data = this.parse(where)
+    Object.keys(data).forEach((prop) => this.assertUnquotedIdentifier(prop))
     const cond = Object.keys(data).reduce(
       (cond, prop) => cond.and(prop, data[prop] as string),
       createConditions(),

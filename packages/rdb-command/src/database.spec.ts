@@ -718,6 +718,90 @@ describe('db', () => {
     })
     describe.skip('findOrCreate', () => {})
     describe.skip('updateOrCreate', () => {})
+    describe('識別子が安全でない場合', () => {
+      const evil = 'a)SELECT(1)--'
+      const evilWhere = 'a)OR(1=1)--'
+
+      it.each([
+        [
+          'create の data キー',
+          () => db.create('example', { [evil]: 1, id: 2 }),
+        ],
+        ['create の表名', () => db.create('t)x(', { id: 1 })],
+        ['createMany の列名', () => db.createMany('t', [{ [evil]: 1 }])],
+        [
+          'update の data キー',
+          () => db.update('example', { id: 1 }, { [evil]: 1 }),
+        ],
+        [
+          'update の where キー',
+          () => db.update('example', { [evilWhere]: 1 }, { v: 1 }),
+        ],
+        ['update の表名', () => db.update('t)x(', { id: 1 }, { v: 1 })],
+        [
+          'delete の where キー',
+          () => db.delete('example', { [evilWhere]: 1 }),
+        ],
+        ['delete の表名', () => db.delete('t)x(', { id: 1 })],
+        ['find の表名', () => db.find('t)x(', { id: 1 })],
+        ['find の where キー', () => db.find('example', { [evilWhere]: 1 })],
+        ['sync の表名', () => db.sync('t)x(', { id: 1 }, [])],
+        [
+          'sync の where キー',
+          () => db.sync('example', { [evilWhere]: 1 }, []),
+        ],
+        [
+          'upsert の conflict 対象列',
+          () =>
+            db.upsert(
+              'users',
+              { id: 1 },
+              { target: [evil], action: { type: 'nothing' } },
+            ),
+        ],
+        [
+          'upsert の set 列',
+          () =>
+            db.upsert(
+              'users',
+              { id: 1 },
+              { target: ['id'], action: { type: 'update', set: [evil] } },
+            ),
+        ],
+        [
+          'upsert の returning 列',
+          () =>
+            db.upsert(
+              'users',
+              { id: 1 },
+              { target: ['id'], action: { type: 'nothing' } },
+              { returning: [evil] },
+            ),
+        ],
+      ])('%s は SQL を実行せず reject する', async (_name, run) => {
+        await expect(run()).rejects.toThrow('unsafe identifier')
+        expect(execute_spy).not.toHaveBeenCalled()
+        expect(query_spy).not.toHaveBeenCalled()
+      })
+
+      it('quote が空文字でも reject する', async () => {
+        const emptyQuoteDb = new DataBase(conn, new DummyDataBaseLogger(), {
+          quote: '',
+        })
+        await expect(
+          emptyQuoteDb.create('example', { [evil]: 1 }),
+        ).rejects.toThrow('unsafe identifier')
+        expect(execute_spy).not.toHaveBeenCalled()
+      })
+
+      it('スキーマ修飾の表名は通る', async () => {
+        await db.create('public.example', { id: 1 })
+        expect(execute_spy).toHaveBeenCalledWith(
+          'INSERT INTO public.example (id) VALUES ($1)',
+          [1],
+        )
+      })
+    })
   })
 
   describe('MySQL and PostgreSQL placeholder patterns', () => {
