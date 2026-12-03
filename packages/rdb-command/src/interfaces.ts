@@ -63,6 +63,11 @@ export interface DataBasePort {
     data: Record<string, unknown>,
     options?: DataBaseCommandOptionsPartial,
   ): Promise<void>
+  createMany(
+    table: string,
+    rows: Record<string, unknown>[],
+    options?: DataBaseCommandOptionsPartial,
+  ): Promise<void>
   update(
     table: string,
     where: WhereType,

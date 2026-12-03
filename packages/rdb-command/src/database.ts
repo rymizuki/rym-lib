@@ -25,6 +25,8 @@ import { UpsertOptions } from './upsert/upsert-options'
 import { UpsertResult } from './upsert/upsert-result'
 import { UpsertValue } from './upsert/upsert-value'
 
+const MAX_BINDINGS_PER_STATEMENT = 65535
+
 function escape(value: string, options: { quote?: string | null } = {}) {
   const quote =
     options.quote === null
@@ -172,20 +174,107 @@ export class DataBase implements DataBasePort {
     data: Record<string, unknown>,
     options: DataBaseCommandOptionsPartial = {},
   ) {
-    const columns = Object.keys(data)
-      .map((prop) => escape(prop, this.toSqlOptions))
-      .join(',')
-    const replacements = Object.values(this.parse(data))
-
-    const sql = `INSERT INTO ${escape(
-      table,
-      this.toSqlOptions,
-    )} (${columns}) VALUES (${replacements
-      .map((_, index) => this.getPlaceholder(index))
-      .join(',')})`
+    const { sql, replacements } = this.renderInsert(table, Object.keys(data), [
+      data,
+    ])
     this.context.logger.debug(`[DataBase] create: ${sql} `, { replacements })
 
     await this.execute(sql, replacements, options)
+  }
+
+  async createMany(
+    table: string,
+    rows: Record<string, unknown>[],
+    options: DataBaseCommandOptionsPartial = {},
+  ): Promise<void> {
+    const [first] = rows
+    if (!first) return
+
+    const keys = Object.keys(first)
+    this.assertInsertableColumns(table, keys, rows)
+
+    const chunks = this.chunkByBindingLimit(rows, keys.length)
+    if (chunks.length > 1) {
+      await this.txn(async (tx) => {
+        for (const chunk of chunks) {
+          await tx.createMany(table, chunk, options)
+        }
+      })
+      return
+    }
+
+    const { sql, replacements } = this.renderInsert(table, keys, rows)
+    this.context.logger.debug(`[DataBase] createMany: ${sql} `, {
+      replacements,
+    })
+    await this.execute(sql, replacements, options)
+  }
+
+  private renderInsert(
+    table: string,
+    keys: string[],
+    rows: Record<string, unknown>[],
+  ): { sql: string; replacements: unknown[] } {
+    const columnsSql = keys
+      .map((prop) => escape(prop, this.toSqlOptions))
+      .join(',')
+    const replacements = rows.flatMap((row) => {
+      const parsed = this.parse(row)
+      return keys.map((key) => parsed[key])
+    })
+    const valuesSql = rows
+      .map(
+        (_, rowIndex) =>
+          `(${keys
+            .map((__, columnIndex) =>
+              this.getPlaceholder(rowIndex * keys.length + columnIndex),
+            )
+            .join(',')})`,
+      )
+      .join(',')
+    const sql = `INSERT INTO ${escape(
+      table,
+      this.toSqlOptions,
+    )} (${columnsSql}) VALUES ${valuesSql}`
+    return { sql, replacements }
+  }
+
+  private chunkByBindingLimit(
+    rows: Record<string, unknown>[],
+    columnCount: number,
+  ): Record<string, unknown>[][] {
+    const rowsPerStatement = Math.max(
+      1,
+      Math.floor(MAX_BINDINGS_PER_STATEMENT / columnCount),
+    )
+    return Array.from(
+      { length: Math.ceil(rows.length / rowsPerStatement) },
+      (_, index) =>
+        rows.slice(index * rowsPerStatement, (index + 1) * rowsPerStatement),
+    )
+  }
+
+  private assertInsertableColumns(
+    table: string,
+    keys: string[],
+    rows: Record<string, unknown>[],
+  ): void {
+    if (keys.length === 0) {
+      throw new Error(`createMany: rows have no columns. table: ${table}`)
+    }
+    const expected = new Set(keys)
+    rows.forEach((row, index) => {
+      const actual = Object.keys(row)
+      const same =
+        actual.length === expected.size && actual.every((k) => expected.has(k))
+      if (!same) {
+        throw new Error(
+          `createMany: columns of row ${index} differ from row 0. table: ${table}, expected: [${keys.join(
+            ',',
+          )}], actual: [${actual.join(',')}]`,
+        )
+      }
+    })
   }
 
   async update(
