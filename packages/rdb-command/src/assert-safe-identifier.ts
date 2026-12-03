@@ -5,12 +5,19 @@ const SQL_QUOTES = ['`', '"']
 
 /**
  * SQL に埋め込む識別子が安全でなければ例外を投げる。
- * 引用符が ` か " のときは検査しない。
- * それ以外の引用符では英数字とアンダースコア（ドット区切り可）のみ許可する。
+ * プレースホルダーが ? のときは ? を含む識別子を拒否する。引用符が ` か " 以外では
+ * 英数字とアンダースコア（ドット区切り可）のみ許可する。
  */
-export function assertSafeIdentifier(value: string, quote: string): void {
-  if (SQL_QUOTES.includes(quote)) return
-  if (UNQUOTED_IDENTIFIER.test(value)) return
+export function assertSafeIdentifier(
+  value: string,
+  quote: string,
+  placeholder?: string,
+): void {
+  const collidesWithPlaceholder = placeholder === '?' && value.includes('?')
+  const safe =
+    !collidesWithPlaceholder &&
+    (SQL_QUOTES.includes(quote) || UNQUOTED_IDENTIFIER.test(value))
+  if (safe) return
   throw new Error(
     `unsafe identifier: ${JSON.stringify(value)} (quote: ${JSON.stringify(quote)})`,
   )

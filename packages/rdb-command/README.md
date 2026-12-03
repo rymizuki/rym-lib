@@ -269,7 +269,7 @@ const db = new DataBase(connector, logger, {
 })
 ```
 
-When `quote` is anything other than `` ` `` or `"` (including `null`), table names, column names, and where keys are limited to letters, digits, and `_` (dot-separated allowed); anything else throws an error.
+When `quote` is anything other than `` ` `` or `"` (including `null`), table names, column names, and where keys are limited to letters, digits, and `_` (dot-separated allowed); anything else throws an error. With `placeholder: '?'`, identifiers containing `?` also throw an error.
 
 ## Dependencies
 

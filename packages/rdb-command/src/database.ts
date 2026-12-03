@@ -30,8 +30,11 @@ import { UpsertValue } from './upsert/upsert-value'
 
 const MAX_BINDINGS_PER_STATEMENT = 65535
 
-function escape(value: string, options: { quote?: string | null } = {}) {
-  assertSafeIdentifier(value, resolveQuote(options))
+function escape(
+  value: string,
+  options: { quote?: string | null; placeholder?: string } = {},
+) {
+  assertSafeIdentifier(value, resolveQuote(options), options.placeholder)
   return column_ref(value).getContent({ quote: options.quote })
 }
 
@@ -687,7 +690,11 @@ export class DataBase implements DataBasePort {
   }
 
   private assertIdentifier(value: string): void {
-    assertSafeIdentifier(value, resolveQuote(this.toSqlOptions))
+    assertSafeIdentifier(
+      value,
+      resolveQuote(this.toSqlOptions),
+      this.toSqlOptions.placeholder,
+    )
   }
 
   private createCondition(where: WhereType) {

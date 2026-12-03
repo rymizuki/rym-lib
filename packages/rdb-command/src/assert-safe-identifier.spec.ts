@@ -40,4 +40,31 @@ describe('assertSafeIdentifier', () => {
       )
     })
   })
+
+  describe.each(['`', '"'])(
+    'プレースホルダーが ? で引用符が %j の場合',
+    (quote) => {
+      it.each(['a?b', '?', 'a.b?'])(
+        '%j は unsafe identifier として拒否する',
+        (value) => {
+          expect(() => assertSafeIdentifier(value, quote, '?')).toThrow(
+            'unsafe identifier',
+          )
+        },
+      )
+
+      it.each(['users', 'a-b', 'a$1'])('%j は通す', (value) => {
+        expect(() => assertSafeIdentifier(value, quote, '?')).not.toThrow()
+      })
+    },
+  )
+
+  describe.each(['`', '"'])(
+    'プレースホルダーが $ で引用符が %j の場合',
+    (quote) => {
+      it('? を含む名前は通す', () => {
+        expect(() => assertSafeIdentifier('a?b', quote, '$')).not.toThrow()
+      })
+    },
+  )
 })

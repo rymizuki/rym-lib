@@ -943,6 +943,29 @@ describe('db', () => {
         })
       })
 
+      describe('識別子が ? を含む場合', () => {
+        it.each([
+          ['create の列名', () => db.create('users', { 'a?': 1 })],
+          ['create の表名', () => db.create('t?', { id: 1 })],
+          [
+            'update の data キー',
+            () => db.update('users', { id: 1 }, { 'a?': 1 }),
+          ],
+          [
+            'update の where キー',
+            () => db.update('users', { 'a?': 1 }, { v: 1 }),
+          ],
+          ['delete の where キー', () => db.delete('users', { 'a?': 1 })],
+          ['find の表名', () => db.find('t?', { id: 1 })],
+          ['find の where キー', () => db.find('users', { 'a?': 1 })],
+        ])('%s は SQL を実行せず reject する', async (_name, run) => {
+          const query_spy = vi.spyOn(conn, 'query')
+          await expect(run()).rejects.toThrow('unsafe identifier')
+          expect(execute_spy).not.toHaveBeenCalled()
+          expect(query_spy).not.toHaveBeenCalled()
+        })
+      })
+
       it('should generate correct SQL and replacements for update', async () => {
         await db.update('users', { id: 1 }, { name: 'John', age: 30 })
 
