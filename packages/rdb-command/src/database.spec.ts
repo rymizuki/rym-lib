@@ -50,6 +50,91 @@ describe('db', () => {
         )
       })
     })
+    describe('createMany', () => {
+      it('should execute a single multi-row INSERT', async () => {
+        await db.createMany('t', [
+          { a: 1, b: 'x' },
+          { b: 'y', a: 2 },
+          { a: 3, b: 'z' },
+        ])
+        expect(execute_spy).toHaveBeenCalledTimes(1)
+        expect(execute_spy).toHaveBeenCalledWith(
+          'INSERT INTO `t` (`a`,`b`) VALUES ($1,$2),($3,$4),($5,$6)',
+          [1, 'x', 2, 'y', 3, 'z'],
+        )
+      })
+
+      it('should not execute anything for an empty array', async () => {
+        await db.createMany('t', [])
+        expect(execute_spy).not.toHaveBeenCalled()
+      })
+
+      it('should throw when a row has different columns', async () => {
+        await expect(
+          db.createMany('t', [
+            { a: 1, b: 2 },
+            { a: 1, c: 2 },
+          ]),
+        ).rejects.toThrow(/row 1.*table: t/)
+        expect(execute_spy).not.toHaveBeenCalled()
+      })
+
+      it('should throw when a row has extra columns', async () => {
+        await expect(
+          db.createMany('t', [{ a: 1 }, { a: 1, b: 2 }]),
+        ).rejects.toThrow(/row 1/)
+        expect(execute_spy).not.toHaveBeenCalled()
+      })
+
+      it('should split statements at the binding limit and restart placeholders', async () => {
+        const columns = 1000
+        const max_rows = Math.floor(65535 / columns)
+        const row = Object.fromEntries(
+          Array.from({ length: columns }, (_, i) => [`c${i}`, i]),
+        )
+        await db.createMany(
+          't',
+          Array.from({ length: max_rows + 1 }, () => ({ ...row })),
+        )
+        expect(execute_spy).toHaveBeenCalledTimes(2)
+        const [first_sql, first_values] = execute_spy.mock.calls[0]
+        const [second_sql, second_values] = execute_spy.mock.calls[1]
+        expect(first_values).toHaveLength(max_rows * columns)
+        expect(first_sql).toContain(`$${max_rows * columns}`)
+        expect(first_sql).not.toContain(`$${max_rows * columns + 1}`)
+        expect(second_values).toHaveLength(columns)
+        expect(second_sql).toMatch(/VALUES \(\$1,\$2,/)
+        expect(second_sql).toContain(`$${columns})`)
+        expect(second_sql).not.toContain(`$${columns + 1}`)
+      })
+
+      it('should put exactly 65535 bindings in the first statement', async () => {
+        await db.createMany(
+          't',
+          Array.from({ length: 65535 + 1 }, (_, index) => ({ c0: index })),
+        )
+        expect(execute_spy).toHaveBeenCalledTimes(2)
+        expect(execute_spy.mock.calls[0][1]).toHaveLength(65535)
+        expect(execute_spy.mock.calls[1][1]).toHaveLength(1)
+      })
+
+      it('should throw when rows have no columns', async () => {
+        await expect(db.createMany('t', [{}, {}])).rejects.toThrow(
+          /no columns.*table: t/,
+        )
+        expect(execute_spy).not.toHaveBeenCalled()
+      })
+
+      it('should be usable inside txn', async () => {
+        await db.txn(async (txDb) => {
+          await txDb.createMany('t', [{ a: 1 }, { a: 2 }])
+        })
+        expect(execute_spy).toHaveBeenCalledWith(
+          'INSERT INTO `t` (`a`) VALUES ($1),($2)',
+          [1, 2],
+        )
+      })
+    })
     describe('update', () => {
       beforeEach(async () => {
         await db.update(
@@ -659,6 +744,18 @@ describe('db', () => {
         expect(execute_spy).toHaveBeenCalledWith(
           'INSERT INTO `users` (`id`,`name`,`email`) VALUES (?,?,?)',
           [1, 'John', 'john@example.com'],
+        )
+      })
+
+      it('should generate ? placeholders for createMany', async () => {
+        await db.createMany('users', [
+          { id: 1, name: 'a' },
+          { id: 2, name: 'b' },
+        ])
+
+        expect(execute_spy).toHaveBeenCalledWith(
+          'INSERT INTO `users` (`id`,`name`) VALUES (?,?),(?,?)',
+          [1, 'a', 2, 'b'],
         )
       })
 

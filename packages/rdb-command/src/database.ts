@@ -25,6 +25,8 @@ import { UpsertOptions } from './upsert/upsert-options'
 import { UpsertResult } from './upsert/upsert-result'
 import { UpsertValue } from './upsert/upsert-value'
 
+const MAX_BINDINGS_PER_STATEMENT = 65535
+
 function escape(value: string, options: { quote?: string | null } = {}) {
   const quote =
     options.quote === null
@@ -186,6 +188,78 @@ export class DataBase implements DataBasePort {
     this.context.logger.debug(`[DataBase] create: ${sql} `, { replacements })
 
     await this.execute(sql, replacements, options)
+  }
+
+  async createMany(
+    table: string,
+    rows: Record<string, unknown>[],
+    options: DataBaseCommandOptionsPartial = {},
+  ): Promise<void> {
+    const [first] = rows
+    if (!first) return
+
+    const keys = Object.keys(first)
+    if (keys.length === 0) {
+      throw new Error(`createMany: rows have no columns. table: ${table}`)
+    }
+    this.assertSameColumns(table, keys, rows)
+
+    const columns = keys
+      .map((prop) => escape(prop, this.toSqlOptions))
+      .join(',')
+    const rowsPerStatement = Math.max(
+      1,
+      Math.floor(MAX_BINDINGS_PER_STATEMENT / keys.length),
+    )
+    const chunks = Array.from(
+      { length: Math.ceil(rows.length / rowsPerStatement) },
+      (_, index) =>
+        rows.slice(index * rowsPerStatement, (index + 1) * rowsPerStatement),
+    )
+
+    for (const chunk of chunks) {
+      const replacements = chunk.flatMap((row) => {
+        const parsed = this.parse(row)
+        return keys.map((key) => parsed[key])
+      })
+      const values = chunk
+        .map(
+          (_, rowIndex) =>
+            `(${keys
+              .map((__, colIndex) =>
+                this.getPlaceholder(rowIndex * keys.length + colIndex),
+              )
+              .join(',')})`,
+        )
+        .join(',')
+
+      const sql = `INSERT INTO ${escape(
+        table,
+        this.toSqlOptions,
+      )} (${columns}) VALUES ${values}`
+
+      await this.execute(sql, replacements, options)
+    }
+  }
+
+  private assertSameColumns(
+    table: string,
+    keys: string[],
+    rows: Record<string, unknown>[],
+  ): void {
+    const expected = new Set(keys)
+    rows.forEach((row, index) => {
+      const actual = Object.keys(row)
+      const same =
+        actual.length === expected.size && actual.every((k) => expected.has(k))
+      if (!same) {
+        throw new Error(
+          `createMany: columns of row ${index} differ from row 0. table: ${table}, expected: [${keys.join(
+            ',',
+          )}], actual: [${actual.join(',')}]`,
+        )
+      }
+    })
   }
 
   async update(
