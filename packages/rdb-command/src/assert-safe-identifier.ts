@@ -19,6 +19,6 @@ export function assertSafeIdentifier(
     (SQL_QUOTES.includes(quote) || UNQUOTED_IDENTIFIER.test(value))
   if (safe) return
   throw new Error(
-    `unsafe identifier: ${JSON.stringify(value)} (quote: ${JSON.stringify(quote)})`,
+    `unsafe identifier: ${JSON.stringify(value)} (quote: ${JSON.stringify(quote)}, placeholder: ${JSON.stringify(placeholder)})`,
   )
 }
