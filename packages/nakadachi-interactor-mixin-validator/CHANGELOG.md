@@ -1,5 +1,13 @@
 # @rym-lib/nakadachi-interactor-mixin-validator
 
+## 2.3.0
+
+### Minor Changes
+
+- 全公開パッケージのバージョンを 2.3.0 にそろえた
+
+  - `@rym-lib/nakadachi-adapter-react-router` 以外は機能の変更なし
+
 ## 2.2.1
 
 ### Patch Changes

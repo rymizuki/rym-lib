@@ -1,5 +1,18 @@
 # @rym-lib/query-module-driver-sequelize
 
+## 2.3.0
+
+### Minor Changes
+
+- 全公開パッケージのバージョンを 2.3.0 にそろえた
+
+  - `@rym-lib/nakadachi-adapter-react-router` 以外は機能の変更なし
+
+### Patch Changes
+
+- Updated dependencies
+  - @rym-lib/query-module-sql-builder@2.3.0
+
 ## 2.2.1
 
 ### Patch Changes
