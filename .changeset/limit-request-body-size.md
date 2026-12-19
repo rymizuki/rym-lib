@@ -1,8 +1,8 @@
 ---
-'@rym-lib/nakadachi-adapter-react-router': major
+'@rym-lib/nakadachi-adapter-react-router': minor
 ---
 
-BREAKING: `createAdapter` now rejects request bodies larger than 100kb (102400 bytes) by throwing a `413 Payload Too Large` Response. Previously the whole body was read into memory before any middleware (such as authentication) ran. Pass `bodyLimit` (bytes, `Infinity` to disable) to change the limit.
+`createAdapter` now rejects request bodies larger than 100kb (102400 bytes) by throwing a `413 Payload Too Large` Response. Previously the whole body was read into memory before any middleware (such as authentication) ran. If you accept larger bodies, pass `bodyLimit` (bytes, `Infinity` to disable).
 
 Also added:
 
