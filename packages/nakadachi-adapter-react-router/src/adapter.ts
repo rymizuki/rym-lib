@@ -10,16 +10,37 @@ import {
   type NakadachiResult,
 } from '@rym-lib/nakadachi'
 
-type ErrorHandleFunction = (
+import { readLimitedBody } from './read-limited-body'
+
+const DEFAULT_BODY_LIMIT = 102400
+
+export type ErrorHandler = (
   error: unknown,
   input: InputPort,
   context: NakadachiContext,
 ) => any
 
+export type AdapterOptions = {
+  handleError: ErrorHandler
+  /** Maximum request body size in bytes. Defaults to 102400. Infinity disables the limit. */
+  bodyLimit?: number
+  /** Keeps empty-string fields of urlencoded bodies. Defaults to false. */
+  preserveEmptyString?: boolean
+}
+
 export const createAdapter = <Data>(
   args: any,
-  { handleError }: { handleError: ErrorHandleFunction },
+  {
+    handleError,
+    bodyLimit = DEFAULT_BODY_LIMIT,
+    preserveEmptyString = false,
+  }: AdapterOptions,
 ) => {
+  if (!(bodyLimit >= 0)) {
+    throw new RangeError(
+      `bodyLimit must be a non-negative number or Infinity: ${bodyLimit}`,
+    )
+  }
   const adapter: NakadachiAdapterInterface<Data> = {
     createInput: async () => {
       const { request, params } = args
@@ -36,7 +57,7 @@ export const createAdapter = <Data>(
           return null
         }
 
-        return await parseBody(request)
+        return await parseBody(request, bodyLimit, preserveEmptyString)
       })()
       return new Input({
         params,
@@ -97,11 +118,18 @@ export const createAdapter = <Data>(
   return adapter
 }
 
-async function parseBody(request: Request) {
+async function parseBody(
+  request: Request,
+  bodyLimit: number,
+  preserveEmptyString: boolean,
+) {
   const contentType = request.headers.get('Content-Type') || ''
+  const blob = await readLimitedBody(request, bodyLimit)
+  const toFormData = () =>
+    new Response(blob, { headers: { 'Content-Type': contentType } }).formData()
 
   if (contentType.startsWith('application/x-www-form-urlencoded')) {
-    const formData = await request.formData()
+    const formData = await toFormData()
     const data = new URLSearchParams()
     const keys = formData.keys()
     const values = formData.values()
@@ -109,7 +137,7 @@ async function parseBody(request: Request) {
       const key = keys.next()
       const value = values.next()
       if (key.done) break
-      if (value.value) {
+      if (preserveEmptyString || value.value) {
         data.append(key.value, value.value as string)
       }
     }
@@ -120,7 +148,7 @@ async function parseBody(request: Request) {
   }
 
   if (contentType.startsWith('multipart/form-data')) {
-    const formData = await request.formData()
+    const formData = await toFormData()
     const data: Record<string, unknown> = {}
     formData.forEach((value, key) => {
       if (Array.isArray(data[key])) {
@@ -135,7 +163,7 @@ async function parseBody(request: Request) {
   }
 
   if (contentType.startsWith('application/json')) {
-    return await request.json()
+    return JSON.parse(await blob.text())
   }
 
   throw new Error(`Unsupported Content-Type "${contentType}"`)
