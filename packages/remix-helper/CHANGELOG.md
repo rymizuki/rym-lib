@@ -1,5 +1,16 @@
 # @rym-lib/remix-helper
 
+## 2.3.1
+
+### Patch Changes
+
+- 全公開パッケージのバージョンを 2.3.1 にそろえた
+
+  - `@rym-lib/query-module` 以外は機能の変更なし
+
+- Updated dependencies
+  - @rym-lib/utilities@2.3.1
+
 ## 2.3.0
 
 ### Minor Changes

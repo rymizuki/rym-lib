@@ -1,5 +1,13 @@
 # @rym-lib/nakadachi-adapter-react-router
 
+## 2.3.1
+
+### Patch Changes
+
+- 全公開パッケージのバージョンを 2.3.1 にそろえた
+
+  - `@rym-lib/query-module` 以外は機能の変更なし
+
 ## 2.3.0
 
 ### Minor Changes
