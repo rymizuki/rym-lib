@@ -308,5 +308,63 @@ describe('QueryRunner - Middleware with many()', () => {
         expect(preprocessCall[1].runner).toBe(postprocessCall[2].runner)
       })
     })
+
+    describe('Execution order across repeated calls', () => {
+      const createOrderRecorder = (calls: string[]) => {
+        const middleware = (name: string): QueryRunnerMiddleware<TestData> => ({
+          preprocess: () => {
+            calls.push(`pre:${name}`)
+          },
+          postprocess: () => {
+            calls.push(`post:${name}`)
+          },
+        })
+        return [middleware('a'), middleware('b'), middleware('c')]
+      }
+
+      it('should run preprocess in declared order and postprocess in reverse order on every call', async () => {
+        const calls: string[] = []
+        runner = defineQuery<TestData>(driver, {
+          name: 'middleware-order-query',
+          source: () => testData,
+          rules: {},
+          middlewares: createOrderRecorder(calls),
+        })
+
+        await runner.many()
+        const first = calls.splice(0)
+        await runner.many()
+        const second = calls.splice(0)
+        await runner.many()
+        const third = calls.splice(0)
+
+        const expected = [
+          'pre:a',
+          'pre:b',
+          'pre:c',
+          'post:c',
+          'post:b',
+          'post:a',
+        ]
+        expect(first).toEqual(expected)
+        expect(second).toEqual(expected)
+        expect(third).toEqual(expected)
+      })
+
+      it('should not reorder the middlewares array given in the specification', async () => {
+        const middlewares = createOrderRecorder([])
+        const declared = [...middlewares]
+        runner = defineQuery<TestData>(driver, {
+          name: 'middleware-spec-immutable-query',
+          source: () => testData,
+          rules: {},
+          middlewares,
+        })
+
+        await runner.many()
+
+        expect(middlewares).toEqual(declared)
+      })
+    })
   })
 })
