@@ -1,5 +1,13 @@
 # @rym-lib/query-module
 
+## 2.3.1
+
+### Patch Changes
+
+- c8fc695: Fix: `QueryRunner.many` no longer reverses `spec.middlewares` in place. Previously every call flipped the shared array, so on every other call preprocess ran in reverse order and postprocess ran in declared order (for example, `obfuscation` ran before `inflate` and left ids inside inflated JSON columns unencoded).
+- Updated dependencies
+  - @rym-lib/exception@2.3.1
+
 ## 2.3.0
 
 ### Minor Changes
