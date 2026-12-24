@@ -49,6 +49,7 @@ describe('QueryRunner - Method: find(params: QueryRunnerCriteria<TestData>)', ()
     runner = defineQuery<TestData>(driver, {
       name: 'test-find-query',
       source: () => testData,
+      allowUnmappedKeys: true,
       rules: {},
     })
   })
@@ -196,6 +197,7 @@ describe('QueryRunner - Method: find(params: QueryRunnerCriteria<TestData>)', ()
         source: () => {
           throw new Error('Database connection failed')
         },
+        allowUnmappedKeys: true,
         rules: {},
       })
 

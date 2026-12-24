@@ -204,6 +204,11 @@ export interface QuerySpecification<
     >
   >
   criteria?: (params: Partial<Params>) => Partial<Params>
+  /**
+   * rules に無い filter / orderBy のキーを列名としてそのまま使うことを許す。
+   * 信頼できる入力だけを渡す場合に使う。既定は false。
+   */
+  allowUnmappedKeys?: boolean
   middlewares?: QueryRunnerMiddleware<Data, List, Params>[]
   count?: boolean
 }

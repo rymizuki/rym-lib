@@ -32,6 +32,7 @@ describe('QueryRunner', () => {
       runner = createQuery(driver, {
         name: 'test',
         source: () => data,
+        allowUnmappedKeys: true,
         rules: {},
       })
     })
@@ -197,6 +198,7 @@ describe('QueryRunner', () => {
       runner = createQuery(driver, {
         name: 'test',
         source: () => data,
+        allowUnmappedKeys: true,
         rules: {
           index: 'record.id',
           value: 'record.value',
@@ -261,6 +263,7 @@ describe('QueryRunner', () => {
         runner = createQuery(driver, {
           name: 'test',
           source: () => data,
+          allowUnmappedKeys: true,
           rules: {},
           middlewares: [middleware],
         })
@@ -384,6 +387,7 @@ describe('QueryRunner with dot notation keys', () => {
     runner = createQuery(driver, {
       name: 'test_dot_keys',
       source: () => data,
+      allowUnmappedKeys: true,
       rules: {
         // 通常のキー
         id: 'users.id',

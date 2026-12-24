@@ -566,7 +566,9 @@ async function expectQuery<
   Data,
   Criteria extends QueryRunnerCriteria<Data> = QueryRunnerCriteria<Data>,
 >(driver: QueryDriverInterface, criteria: Criteria, expected: any[]) {
-  await driver.execute(new QueryCriteria({}, criteria))
+  await driver.execute(
+    new QueryCriteria({}, criteria, { allowUnmappedKeys: true }),
+  )
 
   return expect(prismaMock.$queryRawUnsafe.mock.lastCall).toStrictEqual(
     expected,
@@ -636,7 +638,11 @@ describe('query-module-driver-prisma .executeCount', () => {
     prismaMock.$queryRawUnsafe.mockResolvedValueOnce([{ count: 1 }] as any)
 
     await driver.executeCount(
-      new QueryCriteria({}, { filter: { value: { eq: 'foo' } } }),
+      new QueryCriteria(
+        {},
+        { filter: { value: { eq: 'foo' } } },
+        { allowUnmappedKeys: true },
+      ),
     )
 
     const lastCall = prismaMock.$queryRawUnsafe.mock.lastCall!

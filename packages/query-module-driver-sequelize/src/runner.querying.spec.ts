@@ -43,7 +43,11 @@ describe('QueryDriverSequelize - SQL generation', () => {
   it('filter eq -> where equals', async () => {
     mockQuery.mockResolvedValue([])
     await driver.execute(
-      new QueryCriteria({}, { filter: { value: { eq: 'example' } } }),
+      new QueryCriteria(
+        {},
+        { filter: { value: { eq: 'example' } } },
+        { allowUnmappedKeys: true },
+      ),
     )
     expect(mockQuery.mock.lastCall).toStrictEqual([
       'SELECT\n  *\nFROM\n  `example`\nWHERE\n  (((`value` = ?)))',
@@ -54,7 +58,9 @@ describe('QueryDriverSequelize - SQL generation', () => {
   it('orderBy -> order clause', async () => {
     mockQuery.mockResolvedValue([])
     await driver.execute(
-      new QueryCriteria({}, { orderBy: 'index:desc' } as any),
+      new QueryCriteria({}, { orderBy: 'index:desc' } as any, {
+        allowUnmappedKeys: true,
+      }),
     )
     expect(mockQuery.mock.lastCall).toStrictEqual([
       'SELECT\n  *\nFROM\n  `example`\nORDER BY\n  `index` DESC',

@@ -110,14 +110,12 @@ const userQuery: QuerySpecification<UserData, Driver> = {
   source: (builder) => builder
     .from('users')
     .select(['id', 'name', 'email'])
-    .where('deleted_at', 'IS', null),
-  rules: {},
+    .where('deleted_at', is_null())
+    .where('status', 'active'),
+  rules: { id: 'id', name: 'name', email: 'email' },
   criteria: (params) => ({
     ...params,
-    filter: {
-      status: 'active',
-      ...params.filter
-    }
+    orderBy: params.orderBy ?? 'id:desc'
   }),
   middlewares: [
     {
@@ -268,13 +266,13 @@ const driver = new QueryDriverSequelize(sequelize, { logger });
 const userQuery = defineQuery({
   name: 'findUsers',
   source: (builder) => builder.from('users').select('*'),
-  rules: {},
+  rules: { status: 'status', created_at: 'created_at' },
 });
 
 // 3. クエリ実行
 const runner = new QueryRunner(driver, userQuery, { logger });
 const users = await runner.many({ 
-  filter: { status: 'active' },
+  filter: { status: { eq: 'active' } },
   orderBy: 'created_at:desc',
   take: 10 
 });

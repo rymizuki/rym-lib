@@ -14,3 +14,15 @@ export class QueryRunnerResourceNotFoundException extends Exception {
     )
   }
 }
+
+/**
+ * filter / orderBy の指定を受け付けられない場合の例外。`key` は問題のあったキー。
+ */
+export class QueryRunnerInvalidCriteriaException extends Exception {
+  constructor(
+    public key: string,
+    reason: string,
+  ) {
+    super(`Query Runner received invalid criteria at key "${key}": ${reason}`)
+  }
+}

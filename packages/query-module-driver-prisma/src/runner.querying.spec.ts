@@ -1,7 +1,8 @@
 import { QueryDriverPrisma } from './'
 
-import { describe, it, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
+import { QueryCriteria } from '@rym-lib/query-module'
 import { createLogger } from '@rym-lib/query-module/test-utils'
 
 import { expectQuery } from './test-utils/assertions'
@@ -21,14 +22,28 @@ describe('QueryDriverPrisma - SQL generation', () => {
   })
 
   it('filter eq -> where equals', async () => {
-    await expectQuery(driver, { filter: { value: { eq: 'example' } } }, [
+    await driver.execute(
+      new QueryCriteria(
+        {},
+        { filter: { value: { eq: 'example' } } },
+        { allowUnmappedKeys: true },
+      ),
+    )
+    expect(prismaMock.$queryRawUnsafe.mock.lastCall).toStrictEqual([
       'SELECT\n  *\nFROM\n  `example`\nWHERE\n  (((`value` = ?)))',
       'example',
     ])
   })
 
   it('orderBy -> order clause', async () => {
-    await expectQuery(driver, { orderBy: 'index:desc' } as any, [
+    await driver.execute(
+      new QueryCriteria<Record<string, unknown>>(
+        {},
+        { orderBy: 'index:desc' },
+        { allowUnmappedKeys: true },
+      ),
+    )
+    expect(prismaMock.$queryRawUnsafe.mock.lastCall).toStrictEqual([
       'SELECT\n  *\nFROM\n  `example`\nORDER BY\n  `index` DESC',
     ])
   })
