@@ -55,8 +55,9 @@ export class Prisma8RawClient extends Prisma8TransactionClient {
         return client.query(config)
       },
     }
+    const run = async () => fn(new Prisma8TransactionClient(queryable))
     try {
-      return await fn(new Prisma8TransactionClient(queryable)).finally(() => {
+      return await run().finally(() => {
         scope.closed = true
       })
     } catch (error) {

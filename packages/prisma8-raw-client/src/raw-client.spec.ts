@@ -139,6 +139,22 @@ describe('Prisma8RawClient.$transaction', () => {
     expect(issued).toEqual(before)
   })
 
+  it('処理が同期で投げた後のトランザクションのクライアントは使えない', async () => {
+    const { prisma, issued } = setup()
+    const held: Prisma8TransactionClient[] = []
+    await expect(
+      prisma.$transaction((tx) => {
+        held.push(tx)
+        throw new Error('failure')
+      }),
+    ).rejects.toThrow('failure')
+
+    await expect(held[0]?.$executeRawUnsafe('LATE')).rejects.toThrow(
+      'already closed',
+    )
+    expect(issued).toEqual(['BEGIN', 'ROLLBACK'])
+  })
+
   it('トランザクション内のクライアントは $transaction を持たない', async () => {
     const { prisma } = setup()
 
