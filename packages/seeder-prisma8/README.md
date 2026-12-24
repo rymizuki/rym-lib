@@ -38,6 +38,10 @@ await seeder.load('items', 'id', ['id', 'name'], [[1, 'a']])
 
 引数の `Date` は UTC の値として渡します。`toFixed` を持つオブジェクト（Decimal.js / BigNumber）は `toFixed()` の文字列にします。
 
+## 外部入力の扱い
+
+テーブル名・列名には、コードに書いた固定の名前だけを使ってください。
+
 ## 制約
 
 - PostgreSQL のみ対応します。

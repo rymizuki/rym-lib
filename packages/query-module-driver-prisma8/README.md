@@ -58,6 +58,12 @@ Prisma 7 の生クエリに揃えています。
 
 引数の `Date` は UTC の値として渡します。`toFixed` を持つオブジェクト（Decimal.js / BigNumber）は `toFixed()` の文字列にします。
 
+## 外部入力の扱い
+
+- 絞り込みと並べ替えに使える列は、`rules` に定義したものだけです。`allowUnmappedKeys` は、外部入力を渡すクエリでは使わないでください。
+- テナント ID のように必ず効かせる条件は、`filter` に混ぜずに `source` の `where()` に書いてください。
+- `unescape()` に外部入力を渡さないでください。渡した文字列は、そのまま SQL として実行されます。
+
 ## 制約
 
 - PostgreSQL のみ対応します。
