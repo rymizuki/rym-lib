@@ -1,5 +1,11 @@
 # @rym-lib/ui
 
+## 2.5.1
+
+### Patch Changes
+
+- Rebuild with Panda CSS 1.12.3. The generated runtime caches single-string calls separately; the emitted CSS is unchanged.
+
 ## 2.5.0
 
 ### Minor Changes

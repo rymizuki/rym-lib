@@ -1,5 +1,13 @@
 # @rym-lib/remix-helper
 
+## 2.5.1
+
+### Patch Changes
+
+- No functional changes. Version aligned with the other `@rym-lib/*` packages.
+- Updated dependencies
+  - @rym-lib/utilities@2.5.1
+
 ## 2.5.0
 
 ### Minor Changes
