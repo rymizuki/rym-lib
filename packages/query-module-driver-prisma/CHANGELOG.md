@@ -1,5 +1,16 @@
 # @rym-lib/query-module-driver-prisma
 
+## 2.5.0
+
+### Minor Changes
+
+- `@prisma/client` を任意の peer 依存にしました。
+
+### Patch Changes
+
+- Updated dependencies
+  - @rym-lib/query-module-sql-builder@2.5.0
+
 ## 2.4.0
 
 ### Minor Changes

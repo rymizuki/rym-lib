@@ -1,5 +1,11 @@
 # @rym-lib/rdb-command
 
+## 2.5.0
+
+### Minor Changes
+
+- 7082498: Prisma 7 の利用側で `PrismaConnector` の型が解決できなかった問題を修正しました。型定義が `@prisma/client` を参照しないようにしたので、Prisma 5〜7 の `PrismaClient` をそのまま渡せます。
+
 ## 2.4.0
 
 ### Minor Changes

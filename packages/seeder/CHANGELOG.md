@@ -1,5 +1,12 @@
 # @rym-lib/seeder
 
+## 2.5.0
+
+### Minor Changes
+
+- `@prisma/client` を任意の peer 依存にしました。
+- Prisma 7 の利用側で `Seeder` の型が解決できなかった問題を修正しました。型定義が `@prisma/client` を参照しないようにしたので、Prisma 5〜7 の `PrismaClient` をそのまま渡せます。
+
 ## 2.4.0
 
 ### Minor Changes

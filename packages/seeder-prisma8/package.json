@@ -1,6 +1,6 @@
 {
   "name": "@rym-lib/seeder-prisma8",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": false,
   "author": {
     "name": "mizuki_r",
@@ -42,8 +42,8 @@
     "ncu": "npm-check-updates"
   },
   "dependencies": {
-    "@rym-lib/prisma8-raw-client": "2.4.0",
-    "@rym-lib/seeder": "2.4.0"
+    "@rym-lib/prisma8-raw-client": "2.5.0",
+    "@rym-lib/seeder": "2.5.0"
   },
   "devDependencies": {
     "@rym-lib/dev-config": "*",

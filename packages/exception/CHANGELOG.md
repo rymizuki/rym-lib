@@ -1,5 +1,11 @@
 # @rym-lib/exception
 
+## 2.5.0
+
+### Minor Changes
+
+- No functional changes. Released to keep every `@rym-lib/*` package on the same version.
+
 ## 2.4.0
 
 ### Minor Changes
