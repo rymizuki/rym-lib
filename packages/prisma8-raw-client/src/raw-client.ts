@@ -1,6 +1,6 @@
 import type { Pool, PoolClient } from 'pg'
 
-import { Prisma8TransactionClient } from './transaction-client'
+import { Prisma8TransactionClient, type Queryable } from './transaction-client'
 
 type Release = (destroy?: boolean) => void
 
@@ -48,8 +48,17 @@ export class Prisma8RawClient extends Prisma8TransactionClient {
     fn: (tx: Prisma8TransactionClient) => Promise<T>,
     release: Release,
   ): Promise<T> {
+    const scope = { closed: false }
+    const queryable: Queryable = {
+      query: async (config) => {
+        if (scope.closed) throw new Error('Transaction is already closed.')
+        return client.query(config)
+      },
+    }
     try {
-      return await fn(new Prisma8TransactionClient(client))
+      return await fn(new Prisma8TransactionClient(queryable)).finally(() => {
+        scope.closed = true
+      })
     } catch (error) {
       await client.query('ROLLBACK').then(
         () => release(),

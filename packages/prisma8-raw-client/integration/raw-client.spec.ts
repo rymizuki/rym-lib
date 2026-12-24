@@ -1,4 +1,4 @@
-import { Pool } from 'pg'
+import { Pool, types } from 'pg'
 
 import { Prisma8RawClient } from '../src'
 
@@ -66,6 +66,7 @@ describe('Prisma8RawClient（実 DB）', () => {
         "'12345678901234567890.123456789'::numeric",
         '12345678901234567890.123456789',
       ],
+      ['oid', "'4294967295'::oid", 4294967295n],
       ['infinity', "'infinity'::timestamp", Infinity],
       ['-infinity', "'-infinity'::date", -Infinity],
     ])('%s', async (_, expression, expected) => {
@@ -102,6 +103,37 @@ describe('Prisma8RawClient（実 DB）', () => {
         bc: new Date('-000043-03-15T12:00:00.000Z'),
         inf: Infinity,
       })
+    })
+
+    it('利用者がグローバルに変えた型パーサーの影響を受けない', async () => {
+      const original = types.getTypeParser(types.builtins.TIMESTAMPTZ)
+      types.setTypeParser(types.builtins.TIMESTAMPTZ, () => 'custom')
+      vi.resetModules()
+      const reloaded = await import('../src')
+      const [row] = await new reloaded.Prisma8RawClient(pool)
+        .$queryRawUnsafe(
+          "SELECT '2020-01-02'::date AS d, '2020-01-02 03:04:05+00'::timestamptz AS tstz",
+        )
+        .finally(() =>
+          types.setTypeParser(types.builtins.TIMESTAMPTZ, original),
+        )
+
+      expect(row).toEqual({
+        d: utc(2020, 0, 2),
+        tstz: utc(2020, 0, 2, 3, 4, 5),
+      })
+    })
+
+    it('DateStyle が ISO でない接続では、null にせず例外を投げる', async () => {
+      const german = new Pool({
+        connectionString: URL,
+        options: '-c DateStyle=German',
+      })
+      const result = new Prisma8RawClient(german)
+        .$queryRawUnsafe("SELECT '2020-01-02'::date AS v")
+        .finally(() => german.end())
+
+      await expect(result).rejects.toThrow('DateStyle')
     })
 
     it('money は pg の文字列のままになる', async () => {
@@ -151,6 +183,16 @@ describe('Prisma8RawClient（実 DB）', () => {
       expect(await select(expression)).toEqual(expected)
     })
 
+    it.each([
+      ['oid[]', "'{1,NULL}'::oid[]", [1n, null]],
+      ['bit[]', "ARRAY[B'101', NULL]::bit(3)[]", ['101', null]],
+      ['varbit[]', "ARRAY[B'10']::varbit[]", ['10']],
+      ['xml[]', "ARRAY['<a>1,2</a>'::xml]", ['<a>1,2</a>']],
+      ['空の date[]', "'{}'::date[]", []],
+    ])('%s', async (_, expression, expected) => {
+      expect(await select(expression)).toEqual(expected)
+    })
+
     it('money[] は文字列の配列になる', async () => {
       const value = await select('ARRAY[1.5::numeric::money]')
       const expected = await select('(1.5::numeric::money)::text')
@@ -187,6 +229,19 @@ describe('Prisma8RawClient（実 DB）', () => {
           t: '23:04:05.678',
         },
       ])
+    })
+
+    it.each([
+      ['紀元前', new Date('-000043-03-15T12:00:00.000Z')],
+      ['西暦 1 年', new Date('0001-01-01T00:00:00.000Z')],
+      ['西暦 10000 年以降', new Date('+012020-01-02T03:04:05.006Z')],
+    ])('%sの Date は書いた値をそのまま読み戻せる', async (_, date) => {
+      const [row] = await prisma.$queryRawUnsafe(
+        'SELECT $1::timestamp AS ts, $1::timestamptz AS tstz',
+        date,
+      )
+
+      expect(row).toEqual({ ts: date, tstz: date })
     })
 
     it('Date の配列は要素ごとに UTC の値で入る', async () => {
@@ -275,6 +330,26 @@ describe('Prisma8RawClient（実 DB）', () => {
         }),
       ).rejects.toThrow('not committed')
 
+      expect(await count()).toBe(0n)
+    })
+
+    it('並行する処理の片方が投げた後の書き込みは拒否し、行を残さない', async () => {
+      const late = Promise.withResolvers<unknown>()
+      await expect(
+        prisma.$transaction(async (tx) => {
+          const slow = async () => {
+            await tx.$executeRawUnsafe(insert)
+            await new Promise((resolve) => setTimeout(resolve, 50))
+            await tx.$executeRawUnsafe(insert)
+          }
+          slow().then(late.resolve, late.resolve)
+          throw new Error('abort')
+        }),
+      ).rejects.toThrow('abort')
+
+      expect(await late.promise).toEqual(
+        new Error('Transaction is already closed.'),
+      )
       expect(await count()).toBe(0n)
     })
   })

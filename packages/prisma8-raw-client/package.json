@@ -41,6 +41,9 @@
     "format": "prettier -w './**/*.{ts,tsx,js,json,css}' --check",
     "ncu": "npm-check-updates"
   },
+  "dependencies": {
+    "postgres-array": "^3.0.4"
+  },
   "devDependencies": {
     "@rym-lib/dev-config": "*",
     "@types/node": "^22.20.5",

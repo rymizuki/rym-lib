@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mock } from 'vitest-mock-extended'
 
 import { Prisma8RawClient } from './raw-client'
+import type { Prisma8TransactionClient } from './transaction-client'
 
 type Responses = Partial<Record<string, Error | { command: string }>>
 
@@ -108,6 +109,34 @@ describe('Prisma8RawClient.$transaction', () => {
 
     expect(issued).toEqual(['BEGIN', 'WORK', 'COMMIT'])
     expect(client.release.mock.calls).toEqual([[undefined]])
+  })
+
+  it.each([
+    ['成功した', async () => undefined],
+    [
+      '失敗した',
+      async () => {
+        throw new Error('failure')
+      },
+    ],
+  ])('%s後のトランザクションのクライアントは使えない', async (_, finish) => {
+    const { prisma, issued } = setup()
+    const held: Prisma8TransactionClient[] = []
+    await prisma
+      .$transaction(async (tx) => {
+        held.push(tx)
+        await finish()
+      })
+      .catch(() => undefined)
+    const before = [...issued]
+
+    await expect(held[0]?.$executeRawUnsafe('LATE')).rejects.toThrow(
+      'already closed',
+    )
+    await expect(held[0]?.$queryRawUnsafe('LATE')).rejects.toThrow(
+      'already closed',
+    )
+    expect(issued).toEqual(before)
   })
 
   it('トランザクション内のクライアントは $transaction を持たない', async () => {
