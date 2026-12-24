@@ -1,5 +1,13 @@
 # @rym-lib/query-module-driver-sequelize
 
+## 2.5.1
+
+### Patch Changes
+
+- No functional changes. Version aligned with the other `@rym-lib/*` packages.
+- Updated dependencies
+  - @rym-lib/query-module-sql-builder@2.5.1
+
 ## 2.5.0
 
 ### Minor Changes

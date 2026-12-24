@@ -1,5 +1,11 @@
 # @rym-lib/uri
 
+## 2.5.1
+
+### Patch Changes
+
+- No functional changes. Version aligned with the other `@rym-lib/*` packages.
+
 ## 2.5.0
 
 ### Minor Changes
