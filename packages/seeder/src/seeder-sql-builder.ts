@@ -1,5 +1,8 @@
 import type { BindValue, SeederOptions, Statement, Value } from './seeder-types'
 
+const UNQUOTED_IDENTIFIER =
+  /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/
+
 export class SeederSqlBuilder {
   static fromOptions(options: SeederOptions): SeederSqlBuilder {
     const quote_char = options.quote ?? '`'
@@ -74,7 +77,23 @@ export class SeederSqlBuilder {
   }
 
   private quote(identifier: string): string {
-    return `${this.quote_char}${identifier}${this.quote_char}`
+    this.assertSafeIdentifier(identifier)
+    if (!this.quote_char) return identifier
+
+    const escaped = identifier.replaceAll(
+      this.quote_char,
+      this.quote_char.repeat(2),
+    )
+    return `${this.quote_char}${escaped}${this.quote_char}`
+  }
+
+  private assertSafeIdentifier(identifier: string): void {
+    const collidesWithPlaceholder =
+      this.placeholder_char === '?' && identifier.includes('?')
+    const unsafeUnquoted =
+      !this.quote_char && !UNQUOTED_IDENTIFIER.test(identifier)
+    if (!collidesWithPlaceholder && !unsafeUnquoted) return
+    throw new Error(`unsafe identifier: ${JSON.stringify(identifier)}`)
   }
 
   private placeholder(index: number): string {

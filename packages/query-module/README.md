@@ -148,6 +148,37 @@ Support operators are
 - gt
 - in (automatically handles raw SQL expressions)
 
+Every filter key must be defined in `rules`. A key that is not defined, a
+condition that is not a plain object of operators (`{ id: 1 }`), an unknown
+operator, a non-array value for `in`, or an array or object value for
+`contains` / `not_contains` throws `QueryRunnerInvalidCriteriaException`, whose
+`key` property holds the offending key. Keys whose value is `undefined` or
+`null` are ignored. For keys whose rule has a `filter` function, operators are
+not checked. `in: []` matches no rows.
+
+Set `allowUnmappedKeys: true` in the query specification to use undefined keys
+as column names. Do this only when all criteria come from trusted code.
+
+Some conditions are treated as "not specified" and add nothing to the query:
+an empty object (`{}`), `undefined` or `null` for `in` / `contains` /
+`not_contains`, and an empty string for `contains` / `not_contains`.
+`{ org_id: { in: undefined } }` therefore returns rows of every organization.
+
+Do not enforce access control through `filter`, because it is easily lost when
+merged with request input. Put conditions that must always apply (such as a
+tenant ID) in `source`:
+
+```ts
+const createUserQuery = (tenantId: number) =>
+  defineQuery(driver, {
+    source: (builder) => builder.from('users').where('tenant_id', tenantId),
+    rules: { id: 'id', name: 'name' },
+  })
+```
+
+To filter by an aggregated column, prefix the key with `having:` and define it
+in `rules`, for example `'having:total': 'total'`.
+
 #### orderBy
 
 Specify sort order.
@@ -157,6 +188,10 @@ const result = await query.many({
   orderBy: ['created_at:desc', 'name:asc'],
 })
 ```
+
+Sort keys must also be defined in `rules`, otherwise
+`QueryRunnerInvalidCriteriaException` is thrown (unless `allowUnmappedKeys` is
+`true`).
 
 #### take
 
@@ -267,6 +302,7 @@ const activeBasicUsers = await query.many({
 #### Automatic Detection
 
 The query module automatically detects raw SQL expressions by checking for SQL keywords such as:
+
 - `CASE`, `WHEN`, `THEN`, `ELSE`, `END`
 - Function names like `CONCAT`, `COALESCE`, `SUBSTRING`, `LENGTH`
 - Aggregate functions like `COUNT`, `SUM`, `AVG`, `MAX`, `MIN`

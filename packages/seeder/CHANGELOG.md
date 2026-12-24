@@ -1,5 +1,11 @@
 # @rym-lib/seeder
 
+## 2.4.0
+
+### Minor Changes
+
+- eaf6b5d: Escape quote characters in table and column names. Identifiers that cannot be used safely (unquoted names other than letters, digits, underscores and dots, or names containing `?` with the `?` placeholder) now throw an error.
+
 ## 2.3.1
 
 ### Patch Changes

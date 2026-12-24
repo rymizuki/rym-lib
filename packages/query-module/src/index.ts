@@ -1,5 +1,8 @@
 export { QueryCriteria } from './criteria'
-export { QueryRunnerResourceNotFoundException } from './exceptions'
+export {
+  QueryRunnerInvalidCriteriaException,
+  QueryRunnerResourceNotFoundException,
+} from './exceptions'
 export { defineQuery, defineQueryWithCount } from './functions/define-query'
 export { QueryRunner } from './runner'
 

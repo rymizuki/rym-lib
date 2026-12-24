@@ -48,6 +48,7 @@ describe('QueryRunner - Method: one(params?: Partial<QueryRunnerCriteria<TestDat
     runner = defineQuery<TestData>(driver, {
       name: 'test-query',
       source: () => testData,
+      allowUnmappedKeys: true,
       rules: {},
     })
   })
@@ -87,6 +88,7 @@ describe('QueryRunner - Method: one(params?: Partial<QueryRunnerCriteria<TestDat
         runner = defineQuery<TestData>(driver, {
           name: 'empty-query',
           source: () => [],
+          allowUnmappedKeys: true,
           rules: {},
         })
       })
@@ -226,6 +228,7 @@ describe('QueryRunner - Method: one(params?: Partial<QueryRunnerCriteria<TestDat
         source: () => {
           throw new Error('Data source failure')
         },
+        allowUnmappedKeys: true,
         rules: {},
       })
 
@@ -238,6 +241,7 @@ describe('QueryRunner - Method: one(params?: Partial<QueryRunnerCriteria<TestDat
         source: () => {
           throw new Error('Connection timeout')
         },
+        allowUnmappedKeys: true,
         rules: {},
       })
 

@@ -185,7 +185,15 @@ spec.rules: {"metadata.priority": "priority_score"}
 
 - ✅ `spec.rules`を使用してフィルターキーをマッピングする
 - ✅ ドット記法マッピングを処理する
-- ✅ `spec.rules`にないキーは元のまま保持する
+- ✅ `spec.rules`にないキーは`QueryRunnerInvalidCriteriaException`をスローする（値が`undefined` / `null`のキーは無視する）
+- ✅ `spec.allowUnmappedKeys: true`の場合、`spec.rules`にないキーは元のまま保持する
+- ✅ 複数のキーが同じ列に解決される場合、上書きせず`列名#連番`のキーで両方を AND 条件にする
+- ✅ 条件が演算子のプレーンオブジェクトでない場合、未知の演算子の場合は`QueryRunnerInvalidCriteriaException`をスローする（`filter`関数を持つキーは演算子を検査しない）
+- ✅ `in`に配列以外、`contains` / `not_contains`に配列・オブジェクトを渡すと同じ例外をスローする
+- ✅ `in: []`は0件になる
+- ✅ `{}`、`in` / `contains` / `not_contains`の`undefined`・`null`、`contains` / `not_contains`の空文字は、指定なしとして条件を作らない
+- ✅ `having:`で始まるキーは、`spec.rules`に`{"having:total": "total"}`のように定義すると HAVING の条件になる
+- ✅ 配列のフィルターに名前付きのプロパティがある場合は`QueryRunnerInvalidCriteriaException`をスローする
 
 ### 3.3 ソート機能
 
@@ -207,6 +215,9 @@ spec.rules: {"metadata.priority": "priority_score"}
 // spec.rulesを使用したorderByフィールドマッピング
 {orderBy: "metadata.priority:desc"}  // ドット記法マッピング
 ```
+
+**期待される結果**:
+- ✅ `spec.rules`にないソートキーは`QueryRunnerInvalidCriteriaException`をスローする（`spec.allowUnmappedKeys: true`の場合を除く）
 
 ### 3.4 ページネーション
 

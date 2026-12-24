@@ -163,3 +163,77 @@ describe('SeederSqlBuilder', () => {
     })
   })
 })
+
+describe('SeederSqlBuilder の識別子', () => {
+  const injected = 'name") SELECT $1 --'
+  const escaped = '"name"") SELECT $1 --"'
+
+  describe('引用符が " で識別子に " が含まれる場合', () => {
+    const builder = new SeederSqlBuilder('"', '$')
+
+    it('insert の列名は引用符を二重化する', () => {
+      expect(builder.insert('users', [injected], [['a']]).sql).toBe(
+        `INSERT INTO "users" (${escaped}) VALUES ($1)`,
+      )
+    })
+
+    it('insert のテーブル名は引用符を二重化する', () => {
+      expect(builder.insert(injected, ['id'], [[1]]).sql).toBe(
+        `INSERT INTO ${escaped} ("id") VALUES ($1)`,
+      )
+    })
+
+    it('update の列名と主キー名は引用符を二重化する', () => {
+      expect(builder.update('users', injected, [injected], ['a'], 1).sql).toBe(
+        `UPDATE "users" SET ${escaped} = $1 WHERE ${escaped} = $2`,
+      )
+    })
+
+    it('selectByPk のテーブル名と主キー名は引用符を二重化する', () => {
+      expect(builder.selectByPk(injected, injected, 1).sql).toBe(
+        `SELECT * FROM ${escaped} WHERE ${escaped} = $1 LIMIT 1`,
+      )
+    })
+
+    it('selectByPks のテーブル名と主キー名は引用符を二重化する', () => {
+      expect(builder.selectByPks(injected, injected, [1]).sql).toBe(
+        `SELECT * FROM ${escaped} WHERE ${escaped} IN ($1)`,
+      )
+    })
+  })
+
+  describe('引用符が ` で識別子に ` が含まれる場合', () => {
+    it('引用符を二重化する', () => {
+      expect(
+        new SeederSqlBuilder('`', '?').selectByPk('a`b', 'id', 1).sql,
+      ).toBe('SELECT * FROM `a``b` WHERE `id` = ? LIMIT 1')
+    })
+  })
+
+  describe('引用符が空の場合', () => {
+    const builder = new SeederSqlBuilder('', '$')
+
+    it('英数字・アンダースコア・ドット区切りはそのまま使う', () => {
+      expect(builder.selectByPk('public.users', '_id1', 1).sql).toBe(
+        'SELECT * FROM public.users WHERE _id1 = $1 LIMIT 1',
+      )
+    })
+
+    it.each([injected, 'a b', '1a', 'a..b', ''])(
+      '不正な識別子 %j は Error を投げる',
+      (identifier) => {
+        expect(() => builder.selectByPk(identifier, 'id', 1)).toThrow(
+          'unsafe identifier',
+        )
+      },
+    )
+  })
+
+  describe('プレースホルダーが ? で識別子に ? が含まれる場合', () => {
+    it('Error を投げる', () => {
+      expect(() =>
+        new SeederSqlBuilder('`', '?').insert('users', ['a?'], [[1]]),
+      ).toThrow('unsafe identifier')
+    })
+  })
+})

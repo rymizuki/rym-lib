@@ -7,6 +7,7 @@ import {
   SQLBuilderConditionsPort,
   SQLBuilderOperator,
   SQLBuilderPort,
+  unescape,
 } from 'coral-sql'
 
 import type {
@@ -257,7 +258,7 @@ function createCond(
         break
       }
       case 'contains': {
-        if (!value) break
+        if (value === undefined || value === null || value === '') break
         if (Array.isArray(value)) break
         const values =
           options.containsSplitSpaces && /\x20/.test(value)
@@ -270,7 +271,7 @@ function createCond(
         break
       }
       case 'not_contains': {
-        if (!value) break
+        if (value === undefined || value === null || value === '') break
         if (Array.isArray(value)) break
         const values =
           options.containsSplitSpaces && /\x20/.test(value)
@@ -283,7 +284,11 @@ function createCond(
         break
       }
       case 'in': {
-        if (!Array.isArray(value) || !value.length) {
+        if (!Array.isArray(value)) {
+          break
+        }
+        if (!value.length) {
+          cond.and(unescape('1'), unescape('0'))
           break
         }
         // field IN value
