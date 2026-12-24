@@ -1,0 +1,7 @@
+# @rym-lib/prisma8-raw-client
+
+## 2.5.0
+
+### Minor Changes
+
+- cf394da: Prisma 8 向けのパッケージを追加しました（PostgreSQL のみ）。`pg` の `Pool` を渡して、query-module のドライバー、rdb-command のコネクター、seeder を使えます。
