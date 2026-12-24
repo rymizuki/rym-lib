@@ -72,3 +72,40 @@ jobs:
       - run: npm ci
 
       - run: npm run test:integration -w @rym-lib/seeder
+
+  prisma8-integration:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: prisma8_test
+          POSTGRES_PASSWORD: prisma8_test
+          POSTGRES_DB: prisma8_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U prisma8_test -d prisma8_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+
+    env:
+      PRISMA8_TEST_POSTGRES_URL: postgresql://prisma8_test:prisma8_test@127.0.0.1:5432/prisma8_test
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@v7
+      - name: setup node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+
+      - run: npm ci
+      - run: npm run build
+
+      - run: npm run test:integration -w @rym-lib/prisma8-raw-client
+      - run: npm run test:integration -w @rym-lib/query-module-driver-prisma8
+      - run: npm run test:integration -w @rym-lib/rdb-command-connector-prisma8
+      - run: npm run test:integration -w @rym-lib/seeder-prisma8

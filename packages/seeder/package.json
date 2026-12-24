@@ -52,5 +52,10 @@
   },
   "peerDependencies": {
     "@prisma/client": ">=5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@prisma/client": {
+      "optional": true
+    }
   }
 }
