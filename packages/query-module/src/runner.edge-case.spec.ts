@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 
+import { QueryRunnerInvalidCriteriaException } from './exceptions'
 import { defineQuery } from './functions/define-query'
 import { QueryRunnerInterface } from './interfaces'
 import { createDriver, TestDriver } from './test-utils/test-driver'
@@ -41,6 +42,7 @@ describe('QueryRunner - Edge cases and boundary conditions', () => {
     runner = defineQuery<TestData>(driver, {
       name: 'edge-case-query',
       source: () => testData,
+      allowUnmappedKeys: true,
       rules: {},
     })
   })
@@ -67,15 +69,11 @@ describe('QueryRunner - Edge cases and boundary conditions', () => {
       expect(driver.called[0]!.args[0].skip).toBeUndefined()
     })
 
-    it('should handle params with invalid types (filter: "string" instead of object)', async () => {
-      // 不正な型の場合でも実行は成功するが、文字列がオブジェクトとして解釈される
-      const result = await runner.many({ filter: 'invalid' as any })
-
-      expect(result).toHaveProperty('items')
-      // 文字列が文字の配列のようなオブジェクトに変換される
-      const calledFilter = driver.called[0]!.args[0].filter
-      expect(typeof calledFilter).toBe('object')
-      expect(calledFilter['0']).toEqual({ column: null, value: 'i' })
+    it('should reject params with invalid types (filter: "string" instead of object)', async () => {
+      await expect(
+        runner.many(JSON.parse('{"filter":"invalid"}')),
+      ).rejects.toThrow(QueryRunnerInvalidCriteriaException)
+      expect(driver.called).toEqual([])
     })
   })
 
@@ -92,6 +90,7 @@ describe('QueryRunner - Edge cases and boundary conditions', () => {
             metadata: undefined,
           },
         ],
+        allowUnmappedKeys: true,
         rules: {},
       })
 
@@ -108,6 +107,7 @@ describe('QueryRunner - Edge cases and boundary conditions', () => {
         source: () => [
           { id: 1, name: 'Test', status: 'active', email: null } as TestData,
         ],
+        allowUnmappedKeys: true,
         rules: {},
       })
 
@@ -126,6 +126,7 @@ describe('QueryRunner - Edge cases and boundary conditions', () => {
         source: () => [
           { name: 'Incomplete' } as TestData, // idが欠落
         ],
+        allowUnmappedKeys: true,
         rules: {},
       })
 
@@ -142,6 +143,7 @@ describe('QueryRunner - Edge cases and boundary conditions', () => {
       const mappingRunner = defineQuery<TestData>(driver, {
         name: 'nonexistent-mapping-query',
         source: () => testData,
+        allowUnmappedKeys: true,
         rules: {
           name: 'nonexistent_field',
           id: 'another_missing_field',
@@ -163,6 +165,7 @@ describe('QueryRunner - Edge cases and boundary conditions', () => {
       const invalidRulesRunner = defineQuery<TestData>(driver, {
         name: 'invalid-rules-query',
         source: () => testData,
+        allowUnmappedKeys: true,
         rules: {
           name: null as any,
           id: undefined as any,
@@ -195,6 +198,7 @@ describe('QueryRunner - Edge cases and boundary conditions', () => {
       const emptyRulesRunner = defineQuery<TestData>(driver, {
         name: 'empty-rules-query',
         source: () => testData,
+        allowUnmappedKeys: true,
         rules: {},
       })
 
@@ -225,6 +229,7 @@ describe('QueryRunner - Edge cases and boundary conditions', () => {
       const largeDataRunner = defineQuery<TestData>(driver, {
         name: 'large-data-query',
         source: () => largeDataset,
+        allowUnmappedKeys: true,
         rules: {},
       })
 

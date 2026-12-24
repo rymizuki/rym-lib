@@ -227,15 +227,28 @@ describe('query-module-sql-builder', () => {
               }))
           })
         })
+        describe('contains / not_contains に 0 や false を渡した場合', () => {
+          it.each([
+            ['contains', 0, '%0%'],
+            ['contains', false, '%false%'],
+            ['not_contains', 0, '%0%'],
+            ['not_contains', false, '%false%'],
+          ])('%s: %s の条件が残る', (operator, value, expected) => {
+            const { bindings } = execute(builder, {
+              filter: { name: { [operator]: value } },
+            })
+            expect(bindings).toStrictEqual([expected])
+          })
+        })
         // region .filter.in
         describe('in', () => {
           describe('given `[]`', () => {
             let criteria: Partial<TestCriteria>
             beforeEach(() => (criteria = { filter: { name: { in: [] } } }))
             describe('to SQL', () =>
-              it('should no be use `IN', () => {
+              it('should be `1 = 0`', () => {
                 const { sql } = execute(builder, criteria)
-                expect(sql).toBe('SELECT * FROM `example`')
+                expect(sql).toBe('SELECT * FROM `example` WHERE (((1 = 0)))')
               }))
             describe('to Bindings', () =>
               it('should be []', () => {
@@ -794,5 +807,24 @@ describe('query-module-sql-builder', () => {
       expect(sql).not.toContain('HAVING')
       expect(sql).toBe('SELECT COUNT(*) AS count FROM `example`')
     })
+  })
+})
+
+describe('空配列の in', () => {
+  const criteria = createCriteria({ filter: { name: { in: [] } } })
+
+  it('buildSQL は 0 件になる条件を出す', () => {
+    const [sql, bindings] = buildSQL(createBuilder().from('example'), criteria)
+
+    expect(xbr(sql)).toBe('SELECT * FROM `example` WHERE (((1 = 0)))')
+    expect(bindings).toStrictEqual([])
+  })
+
+  it('buildCountSQL も 0 件になる条件を出す', () => {
+    const [sql] = buildCountSQL(createBuilder().from('example'), criteria)
+
+    expect(xbr(sql)).toBe(
+      'SELECT COUNT(*) AS count FROM `example` WHERE (((1 = 0)))',
+    )
   })
 })

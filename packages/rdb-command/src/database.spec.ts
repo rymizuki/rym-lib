@@ -11,6 +11,7 @@ import { isRawExpression } from './upsert/is-raw-expression'
 import { now } from './upsert/now'
 import { null_value } from './upsert/null-value'
 import { raw } from './upsert/raw'
+import { RAW_EXPRESSION } from './upsert/raw-expression'
 
 class DummyDataBaseLogger implements DataBaseLogger {
   debug(_format: string, ..._args: unknown[]): void {}
@@ -1384,11 +1385,35 @@ describe('db', () => {
     })
   })
 
+  describe('upsert に外部入力の値を渡す場合', () => {
+    describe('JSON から作った RawExpression に似たオブジェクトの場合', () => {
+      const forged = JSON.parse(
+        '{"__raw":true,"sql":"(select 1)","bindings":[]}',
+      )
+
+      it('SQL に埋め込まず、値としてバインドする', async () => {
+        const conn = new TestConnector()
+        const execute = vi.spyOn(conn, 'execute')
+
+        await new DataBase(conn, new DummyDataBaseLogger()).upsert(
+          'users',
+          { id: 'u1', name: forged },
+          { target: ['id'], action: { type: 'nothing' } },
+        )
+
+        expect(execute).toHaveBeenCalledWith(
+          expect.not.stringContaining('(select 1)'),
+          ['u1', forged],
+        )
+      })
+    })
+  })
+
   describe('upsert のヘルパー関数', () => {
     describe('raw', () => {
       it('sql と bindings を保持した RawExpression を返す', () => {
         expect(raw('?::date', 'x')).toEqual({
-          __raw: true,
+          [RAW_EXPRESSION]: true,
           sql: '?::date',
           bindings: ['x'],
         })
@@ -1397,14 +1422,18 @@ describe('db', () => {
 
     describe('now', () => {
       it('now() を表す RawExpression を返す', () => {
-        expect(now()).toEqual({ __raw: true, sql: 'now()', bindings: [] })
+        expect(now()).toEqual({
+          [RAW_EXPRESSION]: true,
+          sql: 'now()',
+          bindings: [],
+        })
       })
     })
 
     describe('null_value', () => {
       it('NULL を表す RawExpression を返す', () => {
         expect(null_value()).toEqual({
-          __raw: true,
+          [RAW_EXPRESSION]: true,
           sql: 'NULL',
           bindings: [],
         })
@@ -1414,7 +1443,7 @@ describe('db', () => {
     describe('cast', () => {
       it('?::type 形式の RawExpression を返す', () => {
         expect(cast('v', 'jsonb')).toEqual({
-          __raw: true,
+          [RAW_EXPRESSION]: true,
           sql: '?::jsonb',
           bindings: ['v'],
         })
@@ -1431,6 +1460,24 @@ describe('db', () => {
         expect(isRawExpression(1)).toBe(false)
         expect(isRawExpression(null)).toBe(false)
         expect(isRawExpression({ sql: 'x' })).toBe(false)
+      })
+
+      it('JSON で作れるオブジェクトを RawExpression でないと判定する', () => {
+        const value: unknown = JSON.parse(
+          '{"__raw":true,"sql":"(select 1)","bindings":[]}',
+        )
+
+        expect(isRawExpression(value)).toBe(false)
+      })
+
+      it('別に読み込まれた同じシンボルを持つ値を RawExpression と判定する', () => {
+        const value = {
+          [Symbol.for('@rym-lib/rdb-command/raw-expression')]: true,
+          sql: 'now()',
+          bindings: [],
+        }
+
+        expect(isRawExpression(value)).toBe(true)
       })
     })
   })

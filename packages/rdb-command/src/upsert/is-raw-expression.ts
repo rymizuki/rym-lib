@@ -1,4 +1,4 @@
-import { RawExpression } from './raw-expression'
+import { RAW_EXPRESSION, RawExpression } from './raw-expression'
 
 /**
  * 値が RawExpression（SQL 式 sentinel）かどうかを判定する型ガード。
@@ -10,6 +10,7 @@ export function isRawExpression(value: unknown): value is RawExpression {
   return (
     typeof value === 'object' &&
     value !== null &&
-    (value as { __raw?: unknown }).__raw === true
+    RAW_EXPRESSION in value &&
+    value[RAW_EXPRESSION] === true
   )
 }

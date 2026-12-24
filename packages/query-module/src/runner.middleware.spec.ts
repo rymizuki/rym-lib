@@ -58,6 +58,7 @@ describe('QueryRunner - Middleware with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'middleware-preprocess-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {},
           middlewares: [preprocessMiddleware],
         })
@@ -90,6 +91,7 @@ describe('QueryRunner - Middleware with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'middleware-postprocess-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {},
           middlewares: [postprocessMiddleware],
         })
@@ -118,6 +120,7 @@ describe('QueryRunner - Middleware with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'async-middleware-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {},
           middlewares: [asyncMiddleware],
         })
@@ -153,6 +156,7 @@ describe('QueryRunner - Middleware with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'multiple-middleware-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {},
           middlewares: [middleware1, middleware2],
         })
@@ -189,6 +193,7 @@ describe('QueryRunner - Middleware with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'consistent-middleware-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {},
           middlewares,
         })
@@ -218,6 +223,7 @@ describe('QueryRunner - Middleware with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'failing-middleware-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {},
           middlewares: [failingMiddleware],
         })
@@ -238,6 +244,7 @@ describe('QueryRunner - Middleware with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'error-middleware-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {},
           middlewares: [errorMiddleware],
         })
@@ -264,6 +271,7 @@ describe('QueryRunner - Middleware with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'async-error-middleware-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {},
           middlewares: [asyncErrorMiddleware],
         })
@@ -283,6 +291,7 @@ describe('QueryRunner - Middleware with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'context-middleware-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {},
           middlewares: [contextMiddleware],
         })
@@ -327,6 +336,7 @@ describe('QueryRunner - Middleware with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'middleware-order-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {},
           middlewares: createOrderRecorder(calls),
         })
@@ -357,6 +367,7 @@ describe('QueryRunner - Middleware with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'middleware-spec-immutable-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {},
           middlewares,
         })

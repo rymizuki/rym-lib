@@ -48,6 +48,7 @@ describe('QueryRunner - Integration scenarios', () => {
     runner = defineQuery<TestData>(driver, {
       name: 'integration-query',
       source: () => testData,
+      allowUnmappedKeys: true,
       rules: {},
     })
   })
@@ -288,6 +289,7 @@ describe('QueryRunner - Integration scenarios', () => {
           source: () => {
             throw new Error('Source operation failed')
           },
+          allowUnmappedKeys: true,
           rules: {},
         })
 

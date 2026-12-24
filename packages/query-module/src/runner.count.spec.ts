@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { QueryRunnerInvalidCriteriaException } from './exceptions'
 import { defineQuery, defineQueryWithCount } from './functions/define-query'
 import { QueryRunnerMiddleware, QueryRunnerWithCount } from './interfaces'
 import { createDriver, TestDriver } from './test-utils/test-driver'
@@ -186,5 +187,55 @@ describe('QueryRunner - Method: count(params?)', () => {
         )
       expect(typeof _typeCheck).toBe('function')
     })
+  })
+})
+
+describe('QueryRunner の allowUnmappedKeys', () => {
+  const runnerOf = (allowUnmappedKeys?: boolean) => {
+    const driver = createDriver()
+    const runner = defineQueryWithCount<{ secret: number }>(driver, {
+      source: () => [],
+      rules: {},
+      ...(allowUnmappedKeys ? { allowUnmappedKeys } : {}),
+    })
+    return { driver, runner }
+  }
+
+  describe('指定しない場合', () => {
+    it.each(['many', 'one', 'find', 'count'] as const)(
+      '%s は rules に無い filter のキーを拒否する',
+      async (method) => {
+        const { driver, runner } = runnerOf()
+
+        await expect(
+          runner[method]({ filter: { secret: { eq: 1 } } }),
+        ).rejects.toThrow(QueryRunnerInvalidCriteriaException)
+        expect(driver.called).toEqual([])
+      },
+    )
+
+    it.each(['many', 'count'] as const)(
+      '%s は rules に無い orderBy のキーを拒否する',
+      async (method) => {
+        const { runner } = runnerOf()
+
+        await expect(runner[method]({ orderBy: 'secret:asc' })).rejects.toThrow(
+          QueryRunnerInvalidCriteriaException,
+        )
+      },
+    )
+  })
+
+  describe('true の場合', () => {
+    it.each(['many', 'count'] as const)(
+      '%s は rules に無いキーを受け付ける',
+      async (method) => {
+        const { driver, runner } = runnerOf(true)
+
+        await runner[method]({ filter: { secret: { eq: 1 } } })
+
+        expect(driver.called).toHaveLength(1)
+      },
+    )
   })
 })

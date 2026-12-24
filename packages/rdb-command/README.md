@@ -111,6 +111,15 @@ await db.txn(async (txDb) => {
 })
 ```
 
+### Handling external input
+
+- Validate the type of every value before passing it to `upsert`. SQL
+  expressions are only recognized when created with `raw()` (or `now()`,
+  `cast()`, `null_value()`); never pass user input as the `sql` argument of
+  `raw()`.
+- Session settings changed inside a transaction with `SET` remain on the pooled
+  connection after the transaction ends. Use `SET LOCAL` instead.
+
 ### Middleware
 
 Add custom middleware to preprocess SQL queries:

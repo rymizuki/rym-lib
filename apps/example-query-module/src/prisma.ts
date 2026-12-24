@@ -102,6 +102,7 @@ const spec: QuerySpecification<Data, QueryDriverPrisma, List, Params> = {
   rules: {
     id: 'u.id',
     name: 'u.name',
+    birthdate: 'u.birthdate',
     status: {
       column: () =>
         case_when()
