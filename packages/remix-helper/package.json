@@ -45,7 +45,7 @@
     "@rym-lib/dev-config": "*",
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.1",
-    "npm-check-updates": "^17.1.11",
+    "npm-check-updates": "^23.1.1",
     "qs": "^6.17.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
