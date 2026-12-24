@@ -1,5 +1,3 @@
-import { PrismaClient } from '@prisma/client'
-
 import { BulkChunkLoader } from './bulk-chunk-loader'
 import { ChunkLoader } from './chunk-loader'
 import { IntegerStringCoercer } from './integer-string-coercer'
@@ -11,11 +9,11 @@ import { RowWriter } from './row-writer'
 import { SeedTarget } from './seed-target'
 import { SeederSqlBuilder } from './seeder-sql-builder'
 import { SeederTableGateway } from './seeder-table-gateway'
-import type { SeederOptions, Value } from './seeder-types'
+import type { SeederClient, SeederOptions, Value } from './seeder-types'
 import type { TableSchema } from './table-schema'
 import { TimestampStamper } from './timestamp-stamper'
 
-export type { SeederOptions } from './seeder-types'
+export type { SeederClient, SeederOptions } from './seeder-types'
 
 export class Seeder {
   private readonly chunker = new RecordChunker(TimestampStamper.MAX_COLUMNS)
@@ -25,7 +23,7 @@ export class Seeder {
   private readonly sql_builder: SeederSqlBuilder
 
   constructor(
-    client: PrismaClient,
+    client: SeederClient,
     private readonly options: SeederOptions,
   ) {
     this.sql_builder = SeederSqlBuilder.fromOptions(options)
