@@ -47,6 +47,7 @@ describe('QueryRunner - Rules Mapping with many()', () => {
       runner = defineQuery<TestData>(driver, {
         name: 'mapped-query',
         source: () => testData,
+        allowUnmappedKeys: true,
         rules: {
           name: 'user_name',
           id: 'user_id',
@@ -105,6 +106,7 @@ describe('QueryRunner - Rules Mapping with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'basic-mapping-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {
             name: 'full_name',
             id: 'record_id',
@@ -148,6 +150,7 @@ describe('QueryRunner - Rules Mapping with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'dot-notation-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {
             'metadata.tags': 'user_tags',
             'metadata.priority': 'user_priority',
@@ -171,6 +174,7 @@ describe('QueryRunner - Rules Mapping with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'target-dot-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {
             name: 'user.full_name',
           },
@@ -206,6 +210,7 @@ describe('QueryRunner - Rules Mapping with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'complex-mapping-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {
             id: 'record_id',
             name: 'user_name',
@@ -236,6 +241,7 @@ describe('QueryRunner - Rules Mapping with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'case-sensitive-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {
             name: 'Name', // 大文字
             email: 'EMAIL', // 全て大文字
@@ -263,6 +269,7 @@ describe('QueryRunner - Rules Mapping with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'criteria-transform-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {},
           criteria: (params) => {
             // 条件を変換する例：statusがactiveの場合、emailも必須にする
@@ -314,6 +321,7 @@ describe('QueryRunner - Rules Mapping with many()', () => {
         runner = defineQuery<TestData>(driver, {
           name: 'no-transform-query',
           source: () => testData,
+          allowUnmappedKeys: true,
           rules: {},
           // criteria関数なし
         })
@@ -345,6 +353,7 @@ describe('QueryRunner - Rules Mapping with many()', () => {
       runner = defineQuery<TestData>(driver, {
         name: 'orderby-mapping-query',
         source: () => testData,
+        allowUnmappedKeys: true,
         rules: {
           name: 'user_name',
           id: 'user_id',

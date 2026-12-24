@@ -113,6 +113,7 @@ export class QueryRunner<
     const criteria = new QueryCriteria<Data>(
       this.spec.rules,
       this.spec.criteria ? this.spec.criteria(params) : params,
+      { allowUnmappedKeys: this.spec.allowUnmappedKeys ?? false },
     )
 
     return { pid, source, criteria }

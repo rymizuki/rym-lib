@@ -224,7 +224,11 @@ describe('query-module-driver-sequelize', () => {
       mockQuery.mockResolvedValue([{ count: 1 }])
 
       await driver.executeCount(
-        new QueryCriteria({}, { filter: { value: { eq: 'foo' } } }),
+        new QueryCriteria(
+          {},
+          { filter: { value: { eq: 'foo' } } },
+          { allowUnmappedKeys: true },
+        ),
       )
 
       const lastCall = mockQuery.mock.lastCall

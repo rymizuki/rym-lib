@@ -1,4 +1,4 @@
-import { RawExpression } from './raw-expression'
+import { RAW_EXPRESSION, RawExpression } from './raw-expression'
 import { SqlPrimitive } from './sql-primitive'
 
 /**
@@ -26,5 +26,5 @@ import { SqlPrimitive } from './sql-primitive'
  * @returns RawExpression
  */
 export function raw(sql: string, ...bindings: SqlPrimitive[]): RawExpression {
-  return { __raw: true, sql, bindings }
+  return { [RAW_EXPRESSION]: true, sql, bindings }
 }
