@@ -13,6 +13,8 @@ For Prisma connector:
 npm install @prisma/client
 ```
 
+Prisma 5 to 7 are supported. Pass your generated `PrismaClient` to `PrismaConnector` as is.
+
 ## Quick Start
 
 ```typescript
@@ -21,6 +23,7 @@ import { PrismaConnector } from '@rym-lib/rdb-command/connector/prisma'
 import { PrismaClient } from '@prisma/client'
 
 // Setup
+// Prisma 7: see Connectors > PrismaConnector below
 const prisma = new PrismaClient()
 const connector = new PrismaConnector(prisma)
 const logger = {
@@ -241,6 +244,19 @@ import { PrismaConnector } from '@rym-lib/rdb-command/connector/prisma'
 import { PrismaClient } from '@prisma/client'
 
 const prisma = new PrismaClient()
+const connector = new PrismaConnector(prisma)
+```
+
+With Prisma 7, import `PrismaClient` from the generated output and pass a driver adapter:
+
+```typescript
+import { PrismaPg } from '@prisma/adapter-pg'
+import { PrismaConnector } from '@rym-lib/rdb-command/connector/prisma'
+import { PrismaClient } from './generated/prisma/client.js'
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+})
 const connector = new PrismaConnector(prisma)
 ```
 

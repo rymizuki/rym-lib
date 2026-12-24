@@ -1,11 +1,16 @@
-import { PrismaClient } from '@prisma/client'
-import { ITXClientDenyList } from '@prisma/client/runtime/library'
-
 import { DataBaseConnectorPort, TransactionCallback } from '../interfaces'
 
-type TxnPrismaClient = Omit<PrismaClient, ITXClientDenyList>
+export interface PrismaRawClient {
+  $executeRawUnsafe(query: string, ...values: unknown[]): Promise<unknown>
+  $queryRawUnsafe(query: string, ...values: unknown[]): Promise<unknown>
+}
+
+export interface PrismaRootClient extends PrismaRawClient {
+  $transaction(fn: (tx: PrismaRawClient) => Promise<void>): Promise<void>
+}
+
 export class PrismaConnector implements DataBaseConnectorPort {
-  constructor(private prisma: PrismaClient | TxnPrismaClient) {}
+  constructor(private prisma: PrismaRootClient | PrismaRawClient) {}
 
   async execute(sql: string, replacements: unknown[]): Promise<void> {
     await this.prisma.$executeRawUnsafe(sql, ...replacements)
@@ -18,7 +23,7 @@ export class PrismaConnector implements DataBaseConnectorPort {
   async transaction(exec: TransactionCallback): Promise<void> {
     if ('$transaction' in this.prisma) {
       // ルートトランザクション：新しいPrismaトランザクションを開始
-      await this.prisma.$transaction(async (prisma: TxnPrismaClient) => {
+      await this.prisma.$transaction(async (prisma) => {
         await exec(new PrismaConnector(prisma))
       })
     } else {

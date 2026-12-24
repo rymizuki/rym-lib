@@ -2,8 +2,6 @@ import { Seeder } from '../src'
 import type { SeederOptions } from '../src'
 import type { Dialect, IntegrationClient } from './dialects'
 
-type SeederClient = ConstructorParameters<typeof Seeder>[0]
-
 export class SeederDatabase {
   readonly client: IntegrationClient
 
@@ -12,8 +10,7 @@ export class SeederDatabase {
   }
 
   createSeeder(options: SeederOptions = this.dialect.options): Seeder {
-    // XXX: 20-type-safety の as 禁止に反する。方言ごとに生成先が違う PrismaClient は @prisma/client の型と互換がないため
-    return new Seeder(this.client as unknown as SeederClient, options)
+    return new Seeder(this.client, options)
   }
 
   async reset(): Promise<void> {

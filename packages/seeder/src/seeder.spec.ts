@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-import { PrismaClient } from '@prisma/client'
-
 import { Seeder } from './seeder'
+import type { SeederClient } from './seeder-types'
 
 const mockPrismaClient = {
   $queryRawUnsafe: vi.fn(),
@@ -10,7 +9,7 @@ const mockPrismaClient = {
 }
 
 describe('Seeder', () => {
-  const seeder = new Seeder(mockPrismaClient as unknown as PrismaClient, {
+  const seeder = new Seeder(mockPrismaClient, {
     placeholder: '$',
   })
 
@@ -20,10 +19,10 @@ describe('Seeder', () => {
   })
 
   describe('ユースケース: PostgreSQL の設定（quote: ", placeholder: $）で null を含む値に更新する', () => {
-    const postgres_seeder = new Seeder(
-      mockPrismaClient as unknown as PrismaClient,
-      { quote: '"', placeholder: '$' },
-    )
+    const postgres_seeder = new Seeder(mockPrismaClient, {
+      quote: '"',
+      placeholder: '$',
+    })
 
     beforeEach(() => {
       mockPrismaClient.$queryRawUnsafe.mockResolvedValue([
@@ -310,10 +309,7 @@ describe('Seeder', () => {
 
     describe('シチュエーション: placeholder が ? の場合', () => {
       it('結果: IN句もVALUES句も ? で組み立てる', async () => {
-        const mysql_seeder = new Seeder(
-          mockPrismaClient as unknown as PrismaClient,
-          { placeholder: '?' },
-        )
+        const mysql_seeder = new Seeder(mockPrismaClient, { placeholder: '?' })
 
         await mysql_seeder.load(
           'users',
@@ -487,14 +483,14 @@ const createFakeDb = (options: FakeDbOptions) => {
       rows.push(...staged)
     },
   }
-  return { client: client as unknown as PrismaClient, rows, statements }
+  return { client, rows, statements }
 }
 
 const countStatements = (statements: string[], prefix: string) =>
   statements.filter((statement) => statement.startsWith(prefix)).length
 
 describe('Seeder（DBと同じ突き合わせをする疑似DBでの最終状態）', () => {
-  const newSeeder = (client: PrismaClient) =>
+  const newSeeder = (client: SeederClient) =>
     new Seeder(client, { placeholder: '?' })
 
   beforeEach(() => {
@@ -745,7 +741,7 @@ describe('Seeder（DBと同じ突き合わせをする疑似DBでの最終状態
 })
 
 describe('Seeder（一括処理を使わず1行ずつ処理するチャンク）', () => {
-  const newSeeder = (client: PrismaClient) =>
+  const newSeeder = (client: SeederClient) =>
     new Seeder(client, { placeholder: '?' })
 
   beforeEach(() => {
@@ -925,14 +921,14 @@ describe('Seeder（列情報の読み取り）', () => {
   })
 
   describe('ユースケース: 列情報の読み取り', () => {
-    const postgres_seeder = new Seeder(
-      mockPrismaClient as unknown as PrismaClient,
-      { quote: '"', placeholder: '$' },
-    )
-    const mysql_seeder = new Seeder(
-      mockPrismaClient as unknown as PrismaClient,
-      { quote: '`', placeholder: '?' },
-    )
+    const postgres_seeder = new Seeder(mockPrismaClient, {
+      quote: '"',
+      placeholder: '$',
+    })
+    const mysql_seeder = new Seeder(mockPrismaClient, {
+      quote: '`',
+      placeholder: '?',
+    })
     const columns = [
       { column_name: 'id', data_type: 'bigint', is_nullable: 'NO' },
       { column_name: 'name', data_type: 'text', is_nullable: 'YES' },

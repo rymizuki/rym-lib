@@ -1,14 +1,12 @@
-import { PrismaClient } from '@prisma/client'
-
 import type { SeederSqlBuilder } from './seeder-sql-builder'
-import type { BindValue, Row, Value } from './seeder-types'
+import type { BindValue, Row, SeederClient, Value } from './seeder-types'
 import { TableSchema } from './table-schema'
 
 type ColumnRow = { column_name: string; data_type: string; is_nullable: string }
 
 export class SeederTableGateway {
   constructor(
-    private readonly client: PrismaClient,
+    private readonly client: SeederClient,
     private readonly sql_builder: SeederSqlBuilder,
   ) {}
 

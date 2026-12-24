@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { PrismaClient } from '@prisma/client'
-
 import { SeederSqlBuilder } from './seeder-sql-builder'
 import { SeederTableGateway } from './seeder-table-gateway'
+import type { SeederClient } from './seeder-types'
 
 describe('SeederTableGateway', () => {
   const failure = new Error('db down')
   const client = {
     $executeRawUnsafe: vi.fn().mockRejectedValue(failure),
-  } as unknown as PrismaClient
+    $queryRawUnsafe: vi.fn(),
+  }
   const gateway = new SeederTableGateway(client, new SeederSqlBuilder('`', '$'))
   let info: ReturnType<typeof vi.spyOn>
 
@@ -74,14 +74,14 @@ describe('SeederTableGateway', () => {
   })
 
   describe('selectSchema', () => {
-    const gatewayReturning = (query: ReturnType<typeof vi.fn>) =>
+    const gatewayReturning = (query: SeederClient['$queryRawUnsafe']) =>
       new SeederTableGateway(
-        { $queryRawUnsafe: query } as unknown as PrismaClient,
+        { $executeRawUnsafe: vi.fn(), $queryRawUnsafe: query },
         new SeederSqlBuilder('"', '$'),
       )
 
     describe('列情報が返る場合', () => {
-      const query = vi.fn().mockResolvedValue([
+      const query = vi.fn<SeederClient['$queryRawUnsafe']>().mockResolvedValue([
         { column_name: 'id', data_type: 'integer', is_nullable: 'NO' },
         { column_name: 'note', data_type: 'text', is_nullable: 'YES' },
       ])
@@ -97,14 +97,18 @@ describe('SeederTableGateway', () => {
 
     describe('0 行の場合', () => {
       it('null を返す', async () => {
-        const query = vi.fn().mockResolvedValue([])
+        const query = vi
+          .fn<SeederClient['$queryRawUnsafe']>()
+          .mockResolvedValue([])
         expect(await gatewayReturning(query).selectSchema('users')).toBeNull()
       })
     })
 
     describe('SELECT が失敗する場合', () => {
       it('例外を投げず null を返す', async () => {
-        const query = vi.fn().mockRejectedValue(new Error('no such table'))
+        const query = vi
+          .fn<SeederClient['$queryRawUnsafe']>()
+          .mockRejectedValue(new Error('no such table'))
         expect(await gatewayReturning(query).selectSchema('users')).toBeNull()
       })
     })
@@ -115,8 +119,9 @@ describe('SeederTableGateway', () => {
       it('sql と error をログして null を返す', async () => {
         const select_failure = new Error('no information_schema')
         const select_client = {
+          $executeRawUnsafe: vi.fn(),
           $queryRawUnsafe: vi.fn().mockRejectedValue(select_failure),
-        } as unknown as PrismaClient
+        }
         const select_gateway = new SeederTableGateway(
           select_client,
           new SeederSqlBuilder('`', '$'),
