@@ -1,5 +1,11 @@
 # @rym-lib/query-module-sql-builder
 
+## 2.4.0
+
+### Minor Changes
+
+- eaf6b5d: **Behavior change:** `in` with an empty array now matches no rows (`1 = 0`). Previously the condition was omitted. `contains` and `not_contains` with `0` or `false` are no longer omitted either.
+
 ## 2.3.1
 
 ### Patch Changes
