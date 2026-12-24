@@ -1,0 +1,59 @@
+{
+  "name": "@rym-lib/prisma8-raw-client",
+  "version": "2.3.1",
+  "private": false,
+  "author": {
+    "name": "mizuki_r",
+    "email": "ry.mizuki@gmail.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rymizuki/rym-lib.git",
+    "directory": "packages/prisma8-raw-client"
+  },
+  "license": "MIT",
+  "description": "Internal pg client for rym-lib Prisma 8 packages",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "build/*"
+  ],
+  "main": "build/index.js",
+  "types": "build/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./build/index.d.mts",
+        "default": "./build/index.mjs"
+      },
+      "require": {
+        "types": "./build/index.d.ts",
+        "default": "./build/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run --coverage",
+    "test:integration": "vitest run -c vitest.integration.config.mts",
+    "lint": "eslint . && tsc --noEmit && prettier --check \"src/**/*.{ts,js,json}\"",
+    "format": "prettier -w './**/*.{ts,tsx,js,json,css}' --check",
+    "ncu": "npm-check-updates"
+  },
+  "devDependencies": {
+    "@rym-lib/dev-config": "*",
+    "@types/node": "^22.20.5",
+    "@types/pg": "^8.20.0",
+    "@vitest/coverage-v8": "^5.1.0",
+    "npm-check-updates": "^17.0.6",
+    "pg": "^8.22.0",
+    "tsup": "^9.0.0",
+    "vitest": "^5.1.0",
+    "vitest-mock-extended": "^5.1.1"
+  },
+  "peerDependencies": {
+    "@types/pg": "^8.20.0",
+    "pg": "^8.22.0"
+  }
+}
